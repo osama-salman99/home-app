@@ -1,0 +1,3299 @@
+:root {
+  /* A cool, quiet charcoal workspace so the room render (which has the real colours) is always the
+     brightest thing on screen. The one accent is Home's own colour from /brand.css (its icon's pastel
+     blue): the lit button, the selection, the highlights. */
+  --bg: #14171c;
+  --panel: #1a1e25;
+  --panel-2: #20252d;
+  --border: #2a3038;
+  --text: #e8eaed;
+  --text-muted: #8b93a1;
+  --text-faint: #5b6270;
+  --accent: var(--brand);
+  --accent-strong: var(--brand-ink);
+  --accent-soft: color-mix(in srgb, var(--brand) 15%, transparent);
+  /* Text and icons drawn on an accent fill. */
+  --on-accent: #0b1824;
+  --sky: #7fb2e5;
+  --danger: #d9695f;
+
+  --font-display: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
+
+  /* The chrome that floats over the 3D view, the lines and faint fills on panels, and the shadows
+     — named so the light theme below can swap them in one place. */
+  --lift: 255, 255, 255;
+  --hud: rgba(20, 23, 28, 0.86);
+  --hud-soft: rgba(26, 30, 37, 0.82);
+  --hud-faint: rgba(20, 23, 28, 0.7);
+  --shadow: rgba(0, 0, 0, 0.45);
+  --border-strong: #39414c;
+  --tick: #454e5b;
+  --tick-bg: #15181d;
+  --viewport: #05070a;
+  --sheet: #1c2027;
+  --plaque-top: #262b33;
+  --text-strong: #f6f1e8;
+  --text-warm: #b7b0a3;
+  --ok: #6ec98a;
+  --bad: #d9705f;
+
+  color-scheme: light dark;
+}
+
+/* When the phone is set to light: the same rooms by day. Warm paper instead of charcoal, white
+   panels, ink text, and the accent and status colours a shade deeper so they read on white. The
+   room render keeps its own colours; only the tool around it changes. */
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f4f2ee;
+    --panel: #ffffff;
+    --panel-2: #f8f6f2;
+    --border: #e3dfd7;
+    --text: #1c1f24;
+    --text-muted: #5e6570;
+    --text-faint: #8a909a;
+    /* On white the pastel itself is too faint for a line or a fill under white text: the deeper ink. */
+    --accent: var(--brand-ink);
+    --accent-strong: var(--brand-ink);
+    --accent-soft: color-mix(in srgb, var(--brand-ink) 13%, transparent);
+    --on-accent: #ffffff;
+    --sky: #2f74b5;
+    --danger: #c2453a;
+
+    --lift: 40, 30, 20;
+    --hud: rgba(255, 255, 255, 0.9);
+    --hud-soft: rgba(255, 255, 255, 0.86);
+    --hud-faint: rgba(255, 255, 255, 0.8);
+    --shadow: rgba(60, 45, 30, 0.16);
+    --border-strong: #cfc9bf;
+    --tick: #b9b2a6;
+    --tick-bg: #ffffff;
+    --viewport: #e6e2da;
+    --sheet: #ffffff;
+    --plaque-top: #ffffff;
+    --text-strong: #1c1f24;
+    --text-warm: #6b6458;
+    --ok: #2f8f4e;
+    --bad: #c2453a;
+  }
+  /* The measurement plates sit on the plan in their own dark pane in both themes, since their
+     figures are drawn in colours made for dark; give them back the dark theme's text. */
+  .dim-figure,
+  .dim-heights {
+    --text: #e8eaed;
+    --text-muted: #8b93a1;
+    --text-faint: #5b6270;
+    --border: #2a3038;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+button,
+input,
+select {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* ---------- layout shell ---------- */
+
+.app {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  display: grid;
+  /* minmax(0, 1fr), never a bare 1fr: a bare fr track floors at the item's min-content width, and the
+     r3f <canvas> carries its last measured width as an intrinsic attribute. So once the canvas had been
+     sized for the collapsed layout, re-opening the catalog could not shrink the middle track — the row
+     overflowed 100vw and shoved the inspector off the right edge instead. */
+  grid-template-columns: 240px minmax(0, 1fr) 300px;
+  grid-template-rows: 48px 1fr;
+  grid-template-areas:
+    'topbar topbar topbar'
+    'library viewport inspector';
+  /* Chrome and Safari both animate grid-template-columns, which is what slides the catalog out
+     rather than blinking it away. */
+  transition: grid-template-columns 180ms ease;
+}
+
+/* Collapsed: the column goes to zero and the panel is clipped into it, so the viewport takes the
+   whole width. The panel keeps its 240px so its contents don't reflow on the way out. */
+.app.library-collapsed {
+  grid-template-columns: 0 minmax(0, 1fr) 300px;
+}
+
+/* A grid item's automatic minimum size is its min-content width, so the panel refuses to reach zero
+   and leaves a dark sliver down the left edge of the room. min-width:0 plus dropping its own padding
+   is what actually clears it. */
+.app.library-collapsed .panel-library {
+  overflow: hidden;
+  border-right: none;
+  min-width: 0;
+  width: 0;
+  padding: 0;
+}
+
+.app.library-collapsed .panel-library > * {
+  /* Nothing may spill out of a zero-width column and sit over the room. */
+  visibility: hidden;
+}
+
+/* The handle rides the seam: pinned to the left edge of the viewport, which is exactly where the
+   panel's own border was. Vertically centred in the viewport, not the window, so the top bar's
+   controls are never underneath it. */
+.library-handle {
+  position: absolute;
+  top: calc(48px + (100vh - 48px) / 2 - 22px);
+  left: 0;
+  width: 15px;
+  height: 44px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--panel);
+  color: var(--text-faint);
+  border: 1px solid var(--border);
+  border-left: none;
+  border-radius: 0 6px 6px 0;
+  cursor: pointer;
+  z-index: 40;
+  transition: left 180ms ease, color 120ms ease, background 120ms ease;
+}
+
+.app:not(.library-collapsed) .library-handle {
+  left: 240px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .library-handle:hover {
+      color: var(--text);
+      background: var(--panel-2);
+    }
+}
+.library-handle:active {
+  color: var(--text);
+  background: var(--panel-2);
+    transition-duration: 60ms;
+}
+
+.library-handle svg {
+  width: 12px;
+  height: 24px;
+  stroke: currentColor;
+}
+
+.viewport {
+  grid-area: viewport;
+  position: relative;
+  background: var(--viewport);
+  /* Belt and braces with the minmax(0, …) track: the canvas may never widen its own column. */
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* ---------- top bar ---------- */
+
+.topbar {
+  grid-area: topbar;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  /* Above every overlay that lives in the viewport, because two things hang down out of the bar
+     into it: the clashes tooltip and the Display panel. Must beat .dim-heights (50) — .viewport is
+     position:relative with z-index:auto, so it isn't a stacking context and the heights plate
+     competes with the bar directly. At 30 the plate drew straight over the open Display panel. */
+  z-index: 60;
+}
+
+/* The address is the only thing in the bar allowed to shrink — it's decoration, the controls
+   aren't. Everything else is flex:0 0 auto + nowrap so a narrow window can never wrap the view
+   switcher or the save readout onto a second line. */
+.plaque {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 0 1 auto;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--plaque-top), var(--sheet));
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.plaque .unit {
+  color: var(--accent-strong);
+}
+
+.plaque .unit {
+  white-space: nowrap;
+}
+
+.plaque .street {
+  color: var(--text-faint);
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 11px;
+  letter-spacing: 0;
+  border-left: 1px solid var(--border);
+  padding-left: 8px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The postcode never shrinks or ellipsises — a half-shown postcode is worse than none. */
+.plaque .postcode {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  border-left: 1px solid var(--border);
+  padding-left: 8px;
+  white-space: nowrap;
+}
+
+.topbar-spacer {
+  flex: 1;
+}
+
+.autosave {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.autosave-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-faint);
+  transition: background 0.2s;
+}
+
+.autosave-dot.saving {
+  background: var(--accent);
+  animation: pulse 1s ease-in-out infinite;
+}
+
+.autosave-dot.saved {
+  background: var(--ok);
+}
+
+.autosave-dot.error {
+  background: var(--bad);
+}
+
+.autosave-name {
+  color: var(--text);
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.autosave-retry {
+  font: inherit;
+  color: var(--accent-strong);
+  background: none;
+  border: 0;
+  padding: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.autosave em {
+  font-style: normal;
+  opacity: 0.75;
+}
+
+.autosave em.bad {
+  color: var(--bad);
+  opacity: 1;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.viewmode-toggle {
+  display: flex;
+  flex: 0 0 auto;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.viewmode-toggle button {
+  background: transparent;
+  border: none;
+  padding: 6px 12px;
+  white-space: nowrap;
+  font-size: 11px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+}
+
+.viewmode-toggle button.active {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+/* ---------- display menu ----------
+   The one trigger that replaced seven checkbox pills. Shaped to match .viewmode-toggle next to it
+   (same border, radius, type) so the bar reads as two controls, not two idioms. */
+
+.display-menu {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.display-trigger {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .display-trigger:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+}
+.display-trigger:active {
+  color: var(--text);
+  border-color: var(--border-strong);
+    transition-duration: 60ms;
+}
+
+.display-trigger.open {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--accent-strong);
+}
+
+/* How many overlays are on, so the trigger still answers "is anything drawn over the room?"
+   without being opened. */
+.display-count {
+  min-width: 15px;
+  padding: 0 3px;
+  border-radius: 100px;
+  background: var(--accent);
+  color: #17120d;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 15px;
+  text-align: center;
+}
+
+.display-chevron {
+  transition: transform 0.15s ease;
+  opacity: 0.7;
+}
+
+.display-trigger.open .display-chevron {
+  transform: rotate(180deg);
+}
+
+.display-panel {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 0;
+  z-index: 40;
+  width: 246px;
+  /* A short window scrolls the menu rather than cutting off its last rows. */
+  max-height: calc(100dvh - 56px);
+  overflow-y: auto;
+  padding: 6px;
+  background: var(--panel-2);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  box-shadow: 0 14px 34px var(--shadow);
+}
+
+.display-group + .display-group {
+  margin-top: 2px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+
+/* Editing isn't a visibility toggle, so its rule is the heavier one. */
+.display-group-alt {
+  margin-top: 5px !important;
+  padding-top: 6px !important;
+  border-top: 1px solid var(--border-strong) !important;
+}
+
+.display-group-title {
+  padding: 6px 8px 3px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  /* Muted, not faint: faint grey on the panel read at 2.5:1, under the 4.5:1 small text needs. */
+  color: var(--text-muted);
+}
+
+.display-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  padding: 6px 8px;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  text-align: left;
+  /* The tick says on or off; the name stays readable either way. */
+  color: var(--text);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .display-row:hover {
+      background: rgba(var(--lift), 0.045);
+      color: var(--text);
+    }
+}
+.display-row:active {
+  background: rgba(var(--lift), 0.045);
+  color: var(--text);
+    transition-duration: 60ms;
+}
+
+.display-row.on {
+  color: var(--text);
+}
+
+/* Drawn, not the browser's checkbox — it was the only control in the app we didn't draw. */
+.display-tick {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--tick);
+  border-radius: 3px;
+  background: var(--tick-bg);
+  color: transparent;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+
+.display-row.on .display-tick {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #17120d;
+}
+
+.display-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.display-row-label {
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.display-row-hint {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+/* ---------- clearance indicator ---------- */
+
+.clearance {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding: 5px 11px;
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  cursor: default;
+}
+
+.clearance-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+
+.clearance.ok {
+  color: var(--ok);
+  border-color: rgba(110, 201, 138, 0.35);
+}
+.clearance.ok .clearance-dot {
+  background: var(--ok);
+}
+
+.clearance.bad {
+  color: var(--danger);
+  border-color: rgba(217, 105, 95, 0.5);
+  background: rgba(217, 105, 95, 0.08);
+}
+.clearance.bad .clearance-dot {
+  background: var(--danger);
+  box-shadow: 0 0 0 0 rgba(217, 105, 95, 0.6);
+  animation: clearance-pulse 1.6s ease-out infinite;
+}
+
+@keyframes clearance-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(217, 105, 95, 0.5); }
+  70% { box-shadow: 0 0 0 6px rgba(217, 105, 95, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(217, 105, 95, 0); }
+}
+
+.clearance-tip {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 20;
+  min-width: 240px;
+  max-width: 340px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 10px 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px var(--shadow);
+  color: var(--text);
+  opacity: 0;
+  transform: translateY(-3px);
+  pointer-events: none;
+  transition: opacity 0.12s, transform 0.12s;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .clearance:hover .clearance-tip {
+      opacity: 1;
+      transform: translateY(0);
+    }
+}
+
+.clearance-tip-head {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-faint);
+  margin-bottom: 7px;
+}
+
+.clearance-tip ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.clearance-tip li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11.5px;
+}
+
+.clearance-tip li em {
+  color: var(--danger);
+  font-style: normal;
+}
+
+.clearance-gap {
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* ---------- side panels ---------- */
+
+.panel {
+  background: var(--panel);
+  overflow-y: auto;
+  z-index: 1;
+}
+
+.panel-library {
+  grid-area: library;
+  min-height: 0;
+  padding: 14px 10px;
+  border-right: 1px solid var(--border);
+}
+
+/* The right column is two stacked panels: the inspector scrolls, the designs list is pinned under it.
+   min-height:0 on both is what actually lets the inspector scroll instead of stretching the column. */
+.rightcol {
+  grid-area: inspector;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--border);
+}
+
+.panel-inspector {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.panel-section {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* A group's banner, and the sections it turns off. Dimming rather than hiding them: the fields are
+   where you left them, and it's obvious *why* they're inert — a panel that loses three sections when
+   you cmd-click reads as a bug. */
+.group-note {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  padding: 9px 11px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent-soft);
+}
+.group-note strong { color: var(--accent-strong); font-weight: 600; }
+
+.panel-section.section-off { opacity: 0.42; }
+/* Nothing in the panel was ever disabled before the group selection existed, so give the state a
+   look: inert, not merely unresponsive. */
+.panel-inspector input:disabled,
+.panel-inspector .btn:disabled { cursor: not-allowed; opacity: 0.55; }
+.panel-section.section-off .swatch,
+.panel-section.section-off .hex-input { pointer-events: none; }
+
+.panel-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  margin: 0 0 10px;
+}
+
+/* ---------- library grid ---------- */
+
+.library-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.library-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel-2);
+  color: var(--text-muted);
+  text-align: center;
+  transition: border-color 0.15s, color 0.15s, transform 0.1s;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .library-item:hover {
+      border-color: var(--accent);
+      color: var(--text);
+      transform: translateY(-1px);
+    }
+}
+.library-item:active {
+  border-color: var(--accent);
+  color: var(--text);
+  transform: translateY(-1px);
+    transition-duration: 60ms;
+}
+
+.library-item svg {
+  width: 28px;
+  height: 28px;
+  stroke: currentColor;
+}
+
+.library-item span {
+  font-size: 10.5px;
+  line-height: 1.2;
+}
+
+/* Footprint + price under a specific product's name, quieter than the name itself. */
+.library-sub .library-price { margin-left: 0.5em; }
+.library-sub {
+  font-size: 9.5px !important;
+  color: var(--text-faint, var(--text-muted));
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+
+.custom-item-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.field-row label {
+  flex: 0 0 64px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+input[type='text'],
+input[type='number'],
+select {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 5px 7px;
+  width: 100%;
+  font-family: var(--font-mono);
+}
+
+input[type='number'] {
+  font-variant-numeric: tabular-nums;
+}
+
+.btn {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 6px 10px;
+  font-size: 11.5px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--text);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .btn:hover {
+      border-color: var(--accent);
+    }
+}
+.btn:active {
+  border-color: var(--accent);
+    transition-duration: 60ms;
+}
+
+.btn-accent {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #1a1206;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .btn-accent:hover {
+      background: var(--accent-strong);
+    }
+}
+.btn-accent:active {
+  background: var(--accent-strong);
+    transition-duration: 60ms;
+}
+
+.btn-danger {
+  color: var(--danger);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .btn-danger:hover {
+      border-color: var(--danger);
+    }
+}
+.btn-danger:active {
+  border-color: var(--danger);
+    transition-duration: 60ms;
+}
+
+.btn-row {
+  display: flex;
+  gap: 6px;
+}
+
+/* ---------- inspector ---------- */
+
+.empty-state {
+  padding: 24px 16px;
+  color: var(--text-faint);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.dim-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 6px;
+}
+
+.dim-grid .field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.dim-grid .field label {
+  font-size: 9.5px;
+  color: var(--text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+/* The lock beside the Y label: a word, not a button — it sits inside a 9.5px caption and any
+   real button chrome there would outweigh the field it guards. */
+.link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  color: var(--accent);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .link-btn:hover {
+      color: var(--text);
+    }
+}
+
+/* A locked field should read as inert rather than merely unresponsive. */
+.link-btn:active {
+  color: var(--text);
+    transition-duration: 60ms;
+}
+input[type='number']:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.color-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+.swatch.active {
+  border-color: var(--accent);
+}
+
+/* The size chips wrap: four mattress sizes do not fit one row of the panel, and a horizontal scroll
+   would hide the 180 behind the edge. */
+.variant-sizes {
+  flex-wrap: wrap;
+}
+/* Which article is standing in the room. Spelled out because the swatch alone cannot say "180x200,
+   black-brown, €249" — and that is the line you take to the checkout. */
+.variant-note {
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text);
+}
+.variant-note .variant-sub {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.hex-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.hex-input input[type='color'] {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: none;
+  padding: 0;
+}
+
+/* ---------- shopping list ---------- */
+
+.shopping-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.shopping-table th {
+  text-align: left;
+  color: var(--text-faint);
+  font-weight: 500;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--border);
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.shopping-table td {
+  padding: 5px 6px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .shopping-table tr:hover td {
+      color: var(--text);
+      background: var(--panel-2);
+    }
+}
+
+/* ---------- sun / view controls ---------- */
+
+.slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.slider-row .slider-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.slider-row .slider-label span:last-child {
+  font-family: var(--font-mono);
+  color: var(--text);
+}
+
+input[type='range'] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 3px;
+  background: var(--border);
+  border-radius: 2px;
+}
+
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  margin-top: -5px;
+}
+
+input[type='range']::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+}
+
+/* ---------- floating overlays in the viewport ---------- */
+
+.viewport-overlay {
+  position: absolute;
+  display: flex;
+  gap: 8px;
+  z-index: 1;
+}
+
+.viewport-overlay.bottom-left {
+  bottom: 16px;
+  left: 16px;
+}
+
+
+.viewport-overlay.top-right {
+  top: 16px;
+  right: 16px;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.hint {
+  font-size: 10.5px;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  background: var(--hud-faint);
+  padding: 4px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+}
+
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+}
+
+.tabs button {
+  flex: 1;
+  background: none;
+  border: none;
+  padding: 10px 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: var(--text-faint);
+  border-bottom: 2px solid transparent;
+}
+
+.tabs button.active {
+  color: var(--accent-strong);
+  border-bottom-color: var(--accent);
+}
+
+/* ---------- selection lock ---------- */
+
+/* Bottom-left of the view on every platform, and drawn as a sibling of whatever floating control is
+   nearest: on desktop that is the walk pad (48px, 8px radius, same bottom line), on the phone the
+   Plan/3D switch and the design picker (40px pill, same bottom line). Same corner, same height,
+   same baseline — it should read as one of the app's buttons, not as a badge stuck on the canvas. */
+.select-lock {
+  position: absolute;
+  left: calc(20px + env(safe-area-inset-left));
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  z-index: 55;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--hud-soft);
+  color: var(--text-muted);
+  backdrop-filter: blur(3px);
+  cursor: pointer;
+  transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
+}
+
+.select-lock svg {
+  width: 22px;
+  height: 22px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .select-lock:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+}
+
+/* Locked is the loud state — it is the one that changes what a click does — so it takes the solid
+   accent fill the app uses for an engaged control, not the soft tint used for a mere highlight. */
+.select-lock:active {
+  color: var(--text);
+  border-color: var(--accent);
+    transition-duration: 60ms;
+}
+.select-lock.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .select-lock.on:hover {
+      background: var(--accent-strong);
+      border-color: var(--accent-strong);
+    }
+}
+
+/* ---------- walk / free on-screen movement pad ---------- */
+.select-lock.on:active {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+    transition-duration: 60ms;
+}
+
+.walkpad {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  user-select: none;
+  touch-action: none;
+}
+
+.walkpad-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 48px);
+  grid-auto-rows: 48px;
+  gap: 6px;
+}
+
+.walkpad-vert {
+  display: grid;
+  grid-auto-rows: 48px;
+  gap: 6px;
+}
+
+.walkpad-btn {
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--hud-soft);
+  color: var(--text);
+  font-size: 20px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(3px);
+  touch-action: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .walkpad-btn:hover {
+      border-color: var(--accent);
+    }
+}
+.walkpad-btn:active {
+  border-color: var(--accent);
+    transition-duration: 60ms;
+}
+
+.walkpad-btn:active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+
+/* ---------- IKEA product browser ---------- */
+
+.product-search {
+  width: 100%;
+  padding: 7px 10px;
+  margin-bottom: 8px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 12px;
+}
+.product-search:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.cat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.cat-chip {
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--panel-2);
+  color: var(--text-muted);
+  font-size: 10.5px;
+  white-space: nowrap;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+@media (hover: hover) and (pointer: fine) {
+    .cat-chip:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+}
+.cat-chip:active {
+  color: var(--text);
+  border-color: var(--accent);
+    transition-duration: 60ms;
+}
+.cat-chip.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+.cat-count {
+  color: var(--text-faint);
+  font-size: 9.5px;
+}
+.cat-chip.active .cat-count {
+  color: var(--accent);
+}
+
+.product-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.product-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel-2);
+  overflow: hidden;
+  text-align: left;
+  transition: border-color 0.15s, transform 0.1s;
+}
+@media (hover: hover) and (pointer: fine) {
+    .product-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+}
+.product-card:active {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+    transition-duration: 60ms;
+}
+.product-thumb {
+  aspect-ratio: 1 / 1;
+  background: #f4f4f2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.product-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.product-thumb-fallback {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 20px;
+  color: rgba(255, 255, 255, 0.75);
+}
+.product-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 7px 7px;
+}
+.product-name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.product-type {
+  font-size: 9.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.product-price {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent-strong);
+  margin-top: 2px;
+}
+/* The finishes a piece is sold in. Small squares rather than the round swatches the inspector uses,
+   so it reads as information about the product and not as something to click — the card as a whole
+   is the button. A hairline outline keeps a white finish visible against the card. */
+.product-colors {
+  display: flex;
+  gap: 2px;
+  margin-top: 3px;
+}
+.product-colors i {
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+/* Paging the catalog by hand. Full width so it reads as the end of the grid, and it carries its own
+   count so you can see how much of the 3800-odd catalog you are actually looking at. */
+.product-more {
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+    .product-more:hover {
+      border-color: var(--accent);
+      color: var(--accent-strong);
+    }
+}
+.product-more:active {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+    transition-duration: 60ms;
+}
+.product-more-left {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-faint);
+}
+.product-more-end {
+  margin: 8px 0 0;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+/* ---------- Canvas error fallback (WebGL unavailable) ---------- */
+
+.custom-item-hint {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: var(--bad);
+}
+.custom-item-form input[aria-invalid='true'] {
+  border-color: var(--bad);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.canvas-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--bg);
+}
+.canvas-fallback-card {
+  max-width: 420px;
+  text-align: center;
+  color: var(--text-muted);
+}
+.canvas-fallback-card h2 {
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--text);
+  margin: 0 0 10px;
+}
+.canvas-fallback-card p {
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0;
+}
+.canvas-fallback-retry {
+  margin-top: 16px;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+}
+.canvas-fallback-retry:active {
+  background: var(--accent);
+  color: #1a1206;
+}
+
+/* ---- Design-style presets picker (floats over the viewport, top-left) ---- */
+
+
+
+
+
+.preset-card {
+  text-align: left;
+  background: rgba(var(--lift), 0.035);
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 9px 10px;
+  cursor: pointer;
+  transition: background 0.14s, border-color 0.14s;
+  display: block;
+}
+@media (hover: hover) and (pointer: fine) {
+    .preset-card:hover {
+      background: rgba(var(--lift), 0.08);
+    }
+}
+.preset-card:active {
+  background: rgba(var(--lift), 0.08);
+    transition-duration: 60ms;
+}
+.preset-card.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.preset-swatches {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.preset-swatch {
+  width: 18px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+}
+.preset-name {
+  display: block;
+  font-family: var(--font-display, inherit);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+.preset-desc {
+  display: block;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-warm);
+  margin-top: 2px;
+}
+@media (max-width: 640px) {
+
+
+}
+
+/* ---------- WebGL context-loss recovery overlay ---------- */
+
+.gl-recover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(5, 7, 10, 0.7);
+  backdrop-filter: blur(3px);
+  z-index: 40;
+}
+.gl-recover-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 26px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.gl-recover-card button {
+  padding: 7px 18px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+
+/* ---------- phone layout (separate tree; desktop styles above are untouched) ---------- */
+
+.mobile-app {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  overflow: hidden;
+  /* A long press on the plan (to drag a piece, or just holding still) started iOS text selection
+     across the whole page and tinted everything blue. Nothing here is text worth copying. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  /* No double-tap zoom on the chrome; the plan itself handles its own pinch (touch-action: none). */
+  touch-action: manipulation;
+}
+.mobile-app input,
+.mobile-app textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.m-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* The status bar's height goes ABOVE the title, so the text starts below the clock. */
+  padding: calc(4px + env(safe-area-inset-top)) 16px 6px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+/* The title: the design on screen, with a chevron because tapping it lists the others; the address under it. */
+.m-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 1px;
+  margin: 0 0 0 -6px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+  transition: background 120ms ease;
+}
+.m-title:active:not(:disabled) {
+  background: rgba(var(--lift), 0.08);
+  transition-duration: 60ms;
+}
+.m-title:disabled {
+  cursor: default;
+}
+.m-title-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--text-strong);
+}
+.m-title-name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-title-chev {
+  flex: 0 0 auto;
+  width: 12px;
+  height: 8px;
+  color: var(--accent-strong);
+  transition: opacity 160ms ease;
+}
+.m-title:disabled .m-title-chev {
+  opacity: 0;
+}
+.m-title-sub {
+  display: flex;
+  gap: 6px;
+  max-width: 100%;
+  font-size: 13px;
+  line-height: 17px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.m-title-sub b {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--accent-strong);
+}
+/* A tight header gives up the street first; the unit and postcode stay whole. */
+.m-title-street {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.m-signin {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  position: relative;
+}
+.m-signin::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+.m-signin:active {
+  opacity: 0.8;
+}
+
+/* A save that did not reach the server: a state pill (dot + words) in the sign-in pill's place, tap to retry. */
+.m-unsaved {
+  flex: 0 0 auto;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--hud);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+}
+.m-unsaved::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+.m-unsaved-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bad);
+}
+.m-unsaved svg {
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+}
+.m-unsaved:active {
+  opacity: 0.8;
+}
+
+.m-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  background: var(--viewport);
+  touch-action: none; /* let the canvas handle pinch/drag itself */
+}
+/* The 3D view's canvas fills its view from the frame it appears. r3f measures the view a frame or more later, and
+   until then the canvas kept the browser's default 300x150, so it showed up small in the corner and then jumped to
+   full size. Its own sizes (set in px once measured) are the same as these. */
+/* drei's <Html> labels (room names, wall names, measurements) get z-indexes up to 16 million and sit next to the
+   canvas, so without a stacking context of their own they drew over the Layers sheet, menus and every overlay.
+   Inside it they still order among themselves, and anything placed over the 3D view covers them. */
+.scene-canvas {
+  isolation: isolate;
+}
+.scene-canvas canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+/* Before the 3D view has drawn (it is built after the opening), the plan's own stone colour, the colour the plan is
+   drawn on, so the drawing appears on it instead of the room flashing up out of black. */
+.viewport[data-view='plan'],
+.m-viewport[data-view='plan'] {
+  background: #aca497;
+}
+/* The room's picture from the last visit (lib/firstFrame.ts), over the 3D view while it is built, then faded away.
+   Taps go through to the view underneath. */
+.first-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  opacity: 1;
+  transition: opacity 260ms ease-out;
+}
+.first-frame.leaving {
+  opacity: 0;
+}
+/* A short-lived message over the view, in the hint's place: a design that would not open. */
+.m-notice {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  z-index: 60;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 8px 16px;
+  border-radius: 18px;
+  background: var(--hud);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--bad);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.35;
+  /* Only words: taps go through to the plan underneath. */
+  pointer-events: none;
+  animation: m-notice-in 0.2s ease-out;
+}
+@keyframes m-notice-in {
+  from { opacity: 0; transform: translate(-50%, -6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-notice { animation: none; }
+}
+
+/* While a picked design is on its way: the sub line breathes instead of the old address. */
+.m-title-opening {
+  animation: m-opening 1.2s ease-in-out infinite;
+}
+@keyframes m-opening {
+  50% { opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-title-opening { animation: none; }
+}
+
+.m-hint {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  padding: 7px 15px;
+  border-radius: 999px;
+  background: var(--hud);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  display: flex;
+  gap: 14px;
+}
+
+/* Name of the tapped furniture piece — sits at the bottom of the plan, above the style strip.
+   Tap it to deselect. */
+.m-selected {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  max-width: calc(100% - 28px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 16px;
+  border-radius: 999px;
+  background: var(--hud);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--accent);
+}
+.m-selected-name {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Name over size, so the number you came for sits right under the piece's name. */
+.m-selected-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+.m-selected-size {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  /* --text-warm, not --text-muted: the chip is see-through, and over the plan's pale walls the muted grey fell
+     under 4.5:1 in dark mode. */
+  color: var(--text-warm);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+/* Tapped while locked: the same chip, read-only, on a quiet rim instead of the selection's accent. */
+.m-selected.peek {
+  border-color: var(--border);
+}
+/* Desktop: on the same bottom line and at the same height as the lock and the walk pad. */
+.viewport > .m-selected {
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  min-height: 48px;
+  box-sizing: border-box;
+  z-index: 55;
+}
+.m-selected-act {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 18px;
+  line-height: 1;
+}
+/* 30pt to look at, 44pt to hit: the touch area reaches past the chip's rim. */
+.m-selected-act::before {
+  content: '';
+  position: absolute;
+  inset: -7px -5px;
+}
+.m-selected-act svg {
+  width: 18px;
+  height: 18px;
+}
+.m-selected-act:active {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* ---------- dimension layer ----------
+   A measuring mode, so it reads like a drawing rather than like UI: mono figures, a colour per
+   kind of measurement (overall / façade chain / room / opening) matching the lines in the scene,
+   and a plate behind each figure so a number stays legible over dark furniture. */
+
+.dim-figure {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  padding: 2px 4px;
+  border-radius: 3px;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  transform: translate(-50%, -50%);
+  background: rgba(12, 15, 19, 0.82);
+}
+.dim-overall {
+  color: #f0a55c;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.dim-facade {
+  color: #8fd0e2;
+}
+.dim-room {
+  color: #eef1f4;
+}
+.dim-opening {
+  color: #9fdcaa;
+}
+.dim-position {
+  color: #d9b6e8;
+}
+
+.dim-wall {
+  color: #a9b6c8;
+  font-size: 9.5px;
+}
+
+/* Vertical dimensions have nowhere to live on a plan, so they read out as a corner plate. */
+.dim-heights {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  /* Above drei's <Html> figures, which DimensionLayer caps at 40. Below that the cm figures draw
+     straight through the plate and land on top of the legend text. */
+  z-index: 50;
+  /* Kept narrow on purpose: PlanRig reserves exactly this much canvas for it (platePx), so the
+     plan never runs underneath. Widen one and you must widen the other. */
+  width: 226px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(16, 19, 24, 0.9);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.dim-heights-head {
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+.dim-heights-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.dim-heights-row b {
+  color: var(--text);
+  font-weight: 600;
+}
+/* Floor areas. Same rule-separated section as the legend, and doubling as the key for the Room areas
+   wash: the swatch here is the colour that room is painted on the plan. While the wash is off the
+   swatches sit at low opacity, so the card never suggests colour is on the drawing when it isn't. */
+.dim-areas {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border);
+}
+.dim-areas .dim-heights-head em {
+  font-style: normal;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.dim-areas-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dim-areas-row i {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  opacity: 0.4;
+  transition: opacity 140ms ease;
+}
+.dim-areas.on .dim-areas-row i {
+  opacity: 1;
+}
+.dim-areas-row b {
+  margin-left: auto;
+  color: var(--text);
+  font-weight: 600;
+}
+/* The one-word name is the phone's, where the full one doesn't fit. */
+.dim-areas-short {
+  display: none;
+}
+.dim-areas-total {
+  margin-top: 2px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--border);
+  color: var(--text-faint);
+}
+/* The total has no room and so no colour — the swatch column still has to hold, or the label and the
+   figure step out of line with every row above them. */
+.dim-areas-total i {
+  background: none;
+}
+
+/* The key to the figures on the plan. Same plate as the heights, separated by a rule rather than a
+   second floating card — two cards in one corner read as clutter, and this is one readout. */
+.dim-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border);
+}
+.dim-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+}
+.dim-legend-row i {
+  flex: 0 0 auto;
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+}
+
+.dim-compact {
+  font-size: 9.5px;
+  letter-spacing: 0.02em;
+}
+
+/* Plan view, no spare width for the card beside the drawing but slack underneath it (a tablet in
+   portrait, or any narrow window): the plate collapses into a strip along the bottom, in that slack.
+   PlanRig lifts the drawing clear of it — see lib/planFit.ts. Same shape as the phone strip below,
+   but keyed off the fit rather than the window width. */
+.dim-heights.plate-strip {
+  top: auto;
+  bottom: 10px;
+  left: 8px;
+  right: 8px;
+  width: auto;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+  padding: 5px 9px;
+  font-size: 9.5px;
+}
+.dim-heights.plate-strip .dim-heights-row {
+  gap: 5px;
+}
+/* A strip has room for the figures or the key, not both, and the heights are what genuinely has
+   nowhere else to live on a plan. The areas keep their swatch chips; their total, having no colour,
+   would read as an orphan among them. */
+.dim-heights.plate-strip .dim-legend,
+.dim-heights.plate-strip .dim-areas-total {
+  display: none;
+}
+.dim-heights.plate-strip .dim-areas {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 10px;
+  border-top: 0;
+  margin: 0;
+  padding: 0;
+}
+
+/* Nothing left over on either axis: the card has to overlap the drawing, so it gets out of the way as
+   much as it can — narrower, and translucent enough to read the plan through. */
+.dim-heights.plate-over {
+  width: 190px;
+  padding: 7px 9px;
+  font-size: 9.5px;
+  background: rgba(16, 19, 24, 0.72);
+}
+
+/* The three-column shell is sized for a desktop window. On a small laptop or a tablet the fixed
+   240 + 300 px of panels was eating more than half the width, which starved the drawing — the plan is
+   the point of the app, so the panels give ground first. */
+@media (max-width: 1180px) {
+  .app {
+    grid-template-columns: 208px minmax(0, 1fr) 264px;
+  }
+}
+@media (max-width: 980px) {
+  .app {
+    grid-template-columns: 184px minmax(0, 1fr) 240px;
+  }
+}
+
+/* On a phone the plan fills the screen bottom-up, so the heights plate moves to the dead space
+   above the drawing rather than sitting on top of the closets. */
+/* On a phone the plan fills the screen, so a floating card would sit on top of the drawing.
+   The heights collapse into one strip along the bottom, in the slack the plan leaves there. */
+@media (max-width: 760px) {
+  /* Sixty-odd figures drawn at desktop size onto a plan a third the width collide: the two cupboard
+     w × d chips landed on top of each other, and every wall thickness sat under the position figure
+     beside it. The numbers all stay — they are the point of the overlay — they just take about a
+     third less ink each, which is enough to separate them at this scale. Pinch-zoom does the rest. */
+  .dim-figure {
+    font-size: 8.5px;
+    padding: 1px 3px;
+    border-radius: 2px;
+  }
+  .dim-overall {
+    font-size: 10px;
+  }
+  /* One- and two-digit thicknesses, and there are two dozen of them — the smallest thing on the
+     drawing that is still legible. */
+  .dim-wall {
+    font-size: 7.5px;
+  }
+
+  .dim-heights {
+    /* top must be cleared: the desktop rule pins the plate to the top, and leaving both edges
+       set would stretch it over the whole plan as a dark wash. Same for the fixed width — the
+       strip spans the screen, and PlanRig reserves no pixel gutter on a phone. */
+    top: auto;
+    width: auto;
+    left: 6px;
+    right: 6px;
+    /* Above the Plan / 3D switch, not under it: the strip now wraps to two lines when the areas are
+       on, and at bottom: 4px the second line went behind the switch and the version chip. */
+    bottom: calc(var(--dock-y, 14px) + 52px + env(safe-area-inset-bottom));
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px 10px;
+    padding: 5px 8px;
+    font-size: 9px;
+  }
+  .dim-heights-row {
+    gap: 4px;
+  }
+  .dim-heights-head,
+  /* The strip has room for the heights or the key, not both; the heights are the figures that
+     genuinely have nowhere else to live on a plan, so the key gives way. */
+  .dim-legend,
+  /* Nor is there room for eight rows down the side. The areas wrap into a strip of chips instead;
+     the total, having no colour, would read as an orphan among them. */
+  .dim-areas-total {
+    display: none;
+  }
+  .dim-areas {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 3px 8px;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+  /* Swatch-and-figure alone was unreadable — seven bare numbers you had to match to the plan by
+     eye. One word each is the smallest thing that answers "which room is 12.0?". */
+  .dim-areas-name {
+    display: none;
+  }
+  .dim-areas-short {
+    display: inline;
+  }
+  .dim-areas-row {
+    gap: 4px;
+  }
+  .dim-areas-row b {
+    margin-left: 0;
+  }
+}
+
+/* ---------- phone: the bottom dock ---------- */
+
+/* One row along the bottom, in thumb reach: the lock, the Plan/3D switch, and Layers at the right. Floating over
+   the canvas rather than in a bar of its own: on a phone the render is the point. Every control is 44pt tall in
+   the same round glass. --dock-x/--dock-y place the row. The bottom-left corner belongs to the version badge,
+   whose tap area (osmosis-badge.js) is a 44pt circle round its tab in the browser and, in the home-screen app,
+   the whole rounded corner, ~62pt along each edge: the row starts to the right of it, or a tap on the lock opens
+   the badge instead. Undo, the selected piece's chip and the heights strip stack above the row from the same
+   two numbers. */
+.mobile-app {
+  --dock-x: 50px;
+  --dock-y: 14px;
+  --undo-x: 10px;
+}
+/* The badge's corner tap area is there in the home-screen app held sideways too, so the row starts right of it in
+   either orientation; held sideways the rest keeps its browser place (the screen is short). html.ios-home is the
+   page's own early mark (index.html), as html.ios-app below. */
+@media (display-mode: standalone) {
+  .mobile-app {
+    --dock-x: 76px;
+  }
+}
+:where(html.ios-home) .mobile-app {
+  --dock-x: 76px;
+}
+@media (display-mode: standalone) and (orientation: portrait) {
+  .mobile-app {
+    --dock-x: 76px;
+    --dock-y: 30px;
+    --undo-x: 30px;
+  }
+}
+/* iOS may not report the page as a home-screen app in its first frame, so the row would sit in its browser place
+   and then move. The page marks itself html.ios-app from the start (index.html). */
+:where(html.ios-app) .mobile-app {
+  --dock-x: 76px;
+  --dock-y: 30px;
+  --undo-x: 30px;
+}
+.m-dock {
+  position: absolute;
+  left: calc(var(--dock-x) + env(safe-area-inset-left));
+  right: calc(10px + env(safe-area-inset-right));
+  bottom: calc(var(--dock-y) + env(safe-area-inset-bottom));
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  /* The row's empty middle lets the plan take the touch. */
+  pointer-events: none;
+}
+.m-dock > * {
+  pointer-events: auto;
+}
+.m-viewtoggle {
+  display: flex;
+  gap: 2px;
+  /* 2px + 38px button + 2px + border = the row's shared 44px height. */
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--hud);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  box-shadow: 0 6px 22px var(--shadow);
+}
+.m-viewtoggle button {
+  position: relative;
+  min-width: 66px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  transition: background 160ms ease, color 160ms ease;
+}
+.m-viewtoggle button.active {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+/* Pressed: the unlit half takes a light tint of the accent at once, before the switch lights it. */
+.m-viewtoggle button:active:not(.active) {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--text);
+  transition-duration: 60ms;
+}
+/* Each half takes taps across the pill's full 44pt height and meets its neighbour in the middle of
+   the gap, so the switch is two 44pt targets while the lit half keeps its inset look. */
+.m-viewtoggle button::before {
+  content: '';
+  position: absolute;
+  inset: -3px -1px;
+}
+.m-viewtoggle button:first-child::before {
+  left: -3px;
+}
+.m-viewtoggle button:last-child::before {
+  right: -3px;
+}
+
+/* The lock, Layers and Undo: 44pt rounds of the same glass as the switch. */
+.mobile-app .select-lock,
+.m-round,
+.m-undo {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--hud);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 22px var(--shadow);
+  color: var(--text);
+  cursor: pointer;
+  transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
+}
+.mobile-app .select-lock {
+  position: static;
+  flex: 0 0 auto;
+  color: var(--text-muted);
+}
+.mobile-app .select-lock.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.m-round svg,
+.m-undo svg {
+  width: 22px;
+  height: 22px;
+}
+.m-measure {
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+.m-layers {
+  flex: 0 0 auto;
+}
+.m-round.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.m-round.open {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+@media (hover: hover) and (pointer: fine) {
+  .m-round:hover,
+  .m-undo:hover {
+    border-color: var(--accent);
+  }
+}
+.m-round:active,
+.m-undo:active {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+  transition-duration: 60ms;
+}
+/* The phone's lock has its own look above, which outranked the shared pressed look: give it one here too. */
+.mobile-app .select-lock:active {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+  transition-duration: 60ms;
+}
+.mobile-app .select-lock.on:active {
+  /* A shade darker: the strong accent is the same colour as the accent in dark mode. */
+  background: color-mix(in srgb, var(--accent) 80%, #000);
+  border-color: color-mix(in srgb, var(--accent) 80%, #000);
+  color: var(--on-accent);
+  transition-duration: 60ms;
+}
+
+/* Undo sits 8px above the row in the left corner, its own column: the badge's tap area ends below it, and the
+   chips centred above the row (the tapped piece, the tape's length) keep clear of it. */
+.m-undo {
+  position: absolute;
+  left: calc(var(--undo-x) + env(safe-area-inset-left));
+  bottom: calc(var(--dock-y) + 52px + env(safe-area-inset-bottom));
+  z-index: 55;
+}
+
+/* The tapped-piece chip, with its name and size, gets a row of its own above Undo's: wide enough for both, and
+   never under Undo, the tape's chip or the heights strip, which share the row below it. */
+.mobile-app .m-selected {
+  bottom: calc(var(--dock-y) + 104px + env(safe-area-inset-bottom));
+  max-width: calc(100% - 28px);
+}
+
+/* The 3D gesture hint is transient; fade it rather than snapping it away. */
+.mobile-app .m-hint {
+  animation: m-hint-fade 3.6s ease forwards;
+}
+@keyframes m-hint-fade {
+  0%, 70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-app .m-hint { animation: none; }
+}
+
+/* ---------- phone: sheets (Layers, Designs) ---------- */
+
+/* A sheet slides up from the bottom edge over the lower part of the view; the view above stays visible and
+   live, under a light dim that fades in with the sheet. The dim takes a tap above the sheet to close it, so
+   that tap never reaches the plan. */
+.p-sheet-catch {
+  position: absolute;
+  inset: 0;
+  z-index: 95;
+  background: rgba(0, 0, 0, 0.18);
+  animation: catch-in 280ms ease-out both;
+}
+.p-sheet-catch.closing {
+  animation: catch-out 200ms ease-in both;
+}
+@keyframes catch-in { from { opacity: 0; } }
+@keyframes catch-out { to { opacity: 0; } }
+.p-sheet {
+  --drag: 0px;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 96;
+  max-height: 78%;
+  display: flex;
+  flex-direction: column;
+  padding: 0 calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  border-radius: 28px 28px 0 0;
+  background: var(--sheet);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -12px 40px var(--shadow);
+  transform: translateY(var(--drag));
+  transition: transform 220ms cubic-bezier(.2, .8, .2, 1);
+  animation: sheet-in 320ms cubic-bezier(.2, .8, .2, 1) both;
+  touch-action: none;
+}
+.p-sheet.dragging {
+  transition: none;
+}
+.p-sheet.closing {
+  animation: sheet-out 220ms cubic-bezier(.4, 0, 1, 1) both;
+}
+@keyframes sheet-in { from { transform: translateY(100%); } }
+@keyframes sheet-out { to { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .p-sheet { animation-name: sheet-fade-in; animation-duration: 150ms; }
+  .p-sheet.closing { animation-name: sheet-fade-out; animation-duration: 150ms; }
+}
+@keyframes sheet-fade-in { from { opacity: 0; } }
+@keyframes sheet-fade-out { to { opacity: 0; } }
+.p-sheet-top {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  padding-top: 8px;
+  cursor: grab;
+}
+.p-sheet-grab {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 36px;
+  height: 5px;
+  margin-left: -18px;
+  border-radius: 3px;
+  background: var(--border-strong);
+}
+.p-sheet-title {
+  flex: 1 1 auto;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+.p-sheet-close {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  margin-right: -8px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+}
+.p-sheet-close svg {
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(var(--lift), 0.08);
+}
+.p-sheet-close:active svg {
+  background: rgba(var(--lift), 0.16);
+}
+.p-sheet-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+/* Settings that exclude each other (the light: now, day or night): one bar, the chosen segment lit like an on tile. */
+.seg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 3px;
+  margin: 0 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: rgba(var(--lift), 0.04);
+}
+.seg-opt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease, transform 100ms ease;
+}
+.seg-opt span {
+  color: var(--text);
+}
+.seg-opt svg {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+}
+.seg-opt:active {
+  transform: scale(0.97);
+}
+.seg-opt.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+.seg-opt.on span {
+  color: var(--text-strong);
+}
+@media (hover: hover) and (pointer: fine) {
+  .seg-opt:not(.on):hover {
+    background: rgba(var(--lift), 0.045);
+  }
+}
+/* The desktop menu's version: the size of its rows. */
+.seg-small {
+  margin: 0;
+  border-radius: 6px;
+  padding: 2px;
+  gap: 2px;
+}
+.seg-small .seg-opt {
+  min-height: 28px;
+  gap: 5px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+.seg-small .seg-opt svg {
+  width: 15px;
+  height: 15px;
+}
+.display-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 4px 8px 6px;
+}
+
+/* Layers: tiles of a picture and a two-word name, four across, lit in Home's colour while on. */
+.l-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* Every tile the same height, a two-line name included. */
+  grid-auto-rows: 80px;
+  gap: 8px;
+}
+.l-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 4px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: rgba(var(--lift), 0.04);
+  color: var(--text-muted);
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease, transform 100ms ease;
+}
+.l-tile:active {
+  transform: scale(0.96);
+}
+.l-tile.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+.l-tile-icon svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+.l-tile-label {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 15px;
+  text-align: center;
+  color: var(--text);
+}
+.l-tile.on .l-tile-label {
+  color: var(--text-strong);
+}
+.l-tile-warn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bad);
+}
+.l-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--text);
+}
+.l-note-dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bad);
+}
+
+/* Designs: one full-width row each, the open one ticked. */
+.d-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.d-list li + li {
+  border-top: 1px solid var(--border);
+}
+.d-row {
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+  transition: background 120ms ease;
+}
+.d-row:active {
+  background: rgba(var(--lift), 0.06);
+}
+.d-row-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.d-row-name {
+  font-size: 17px;
+  color: var(--text-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.d-row-sub {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.d-row-tick {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  color: var(--accent-strong);
+}
+
+/* ---------- designs (bottom of the right column) ---------- */
+
+.designs {
+  flex: 0 0 auto;
+  /* Caps at a third of the window so a long list scrolls instead of squeezing the inspector out. */
+  max-height: 34vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel-2);
+  border-top: 1px solid var(--border);
+  padding: 10px;
+}
+
+.designs-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.designs-title {
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.designs-head-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+}
+
+.designs-head-actions button {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  /* Explicitly zero: the UA's own `button { padding-inline: 6px }` survives the grid centring and
+     pushed each icon 2px right of the middle of its box. */
+  padding: 0;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .designs-head-actions button:hover {
+      color: var(--accent-strong);
+      border-color: var(--accent);
+    }
+}
+.designs-head-actions button:active {
+  color: var(--accent-strong);
+  border-color: var(--accent);
+    transition-duration: 60ms;
+}
+
+.designs-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.designs-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 5px;
+  padding: 1px 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .designs-row:hover {
+      background: rgba(var(--lift), 0.03);
+    }
+}
+.designs-row:active {
+  background: rgba(var(--lift), 0.03);
+    transition-duration: 60ms;
+}
+
+.designs-row.current {
+  background: var(--accent-soft);
+}
+
+.designs-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 5px 2px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--text-muted);
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.designs-row.current .designs-name {
+  color: var(--text);
+}
+
+.designs-star,
+.designs-row-actions button {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-size: 11px;
+  line-height: 1;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  color: var(--text-faint);
+  cursor: pointer;
+}
+
+.designs-star.on {
+  color: var(--accent-strong);
+}
+
+.designs-star:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+/* Row actions stay hidden until the row is hovered — seven rows of icons is noise, and the
+   destructive one should not sit permanently under the cursor's path. */
+.designs-row-actions {
+  display: flex;
+  gap: 1px;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+.designs-row:focus-within .designs-row-actions {
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+    .designs-row:hover .designs-row-actions {
+      opacity: 1;
+    }
+    .designs-row-actions button:hover {
+      color: var(--accent-strong);
+      background: rgba(var(--lift), 0.06);
+    }
+    .designs-row-actions button:last-child:hover {
+      color: var(--danger);
+    }
+}
+.designs-row-actions button:active {
+  color: var(--accent-strong);
+  background: rgba(var(--lift), 0.06);
+    transition-duration: 60ms;
+}
+.designs-row-actions button:last-child:active {
+  color: var(--danger);
+    transition-duration: 60ms;
+}
+
+.designs-rename {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 4px 6px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+}
+
+.designs-signedout,
+.designs-notice {
+  margin: 8px 2px 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border-left: 3px solid var(--bad);
+  background: var(--hud);
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.designs-note {
+  margin: 8px 2px 0;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--text-faint);
+}
+
+.designs-signedout a {
+  color: var(--accent-strong);
+}
+
+/* ---------- sensor timeline (looking back at what the sensor saw) ---------- */
+
+/* Across the top of the view while the person or the sensor sight is on: the strip is the recorded days, the
+   handle the moment shown. Same glass as the rest of the floating controls. */
+.sensor-timeline {
+  --st-quiet: rgba(var(--lift), 0.16);
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 52;
+  width: min(620px, calc(100% - 24px));
+  box-sizing: border-box;
+  padding: 8px 10px 4px;
+  border-radius: 14px;
+  background: var(--hud);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  box-shadow: 0 6px 22px var(--shadow);
+  font-family: var(--font-display);
+}
+.st-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.st-play {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  transition: background 0.15s, opacity 0.15s;
+}
+.st-play svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+}
+.st-play:disabled {
+  opacity: 0.35;
+}
+.st-speed {
+  flex: 0 0 auto;
+  min-width: 36px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transition: background 0.15s, opacity 0.15s;
+}
+.st-speed:disabled {
+  opacity: 0.35;
+}
+.st-when {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.is-live .st-when {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.st-spans {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(var(--lift), 0.06);
+}
+.st-spans button {
+  min-height: 26px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+.st-spans button.on {
+  background: rgba(var(--lift), 0.14);
+  color: var(--text);
+}
+.st-live {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  transition: background 0.15s, transform 0.1s;
+}
+.st-live:active:not(:disabled) {
+  transform: scale(0.96);
+}
+/* While live it is a status, not a button: no fill, a green dot that breathes. */
+.st-live:disabled {
+  background: transparent;
+  color: var(--ok);
+  padding: 0 4px;
+}
+.st-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.st-live:disabled .st-dot {
+  animation: st-breathe 2s ease-in-out infinite;
+}
+@keyframes st-breathe {
+  50% { opacity: 0.35; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-live:disabled .st-dot { animation: none; }
+}
+.st-strip-wrap {
+  position: relative;
+  margin-top: 6px;
+  padding-bottom: 16px;
+}
+.st-strip {
+  display: block;
+  width: 100%;
+  height: 30px;
+  border-radius: 6px;
+  background: rgba(var(--lift), 0.04);
+  /* Dragging along the strip scrubs time; it must not scroll or zoom the page or turn the 3D view. */
+  touch-action: none;
+  cursor: pointer;
+}
+.st-strip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.st-handle {
+  position: absolute;
+  top: -3px;
+  height: 36px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--text-strong);
+  box-shadow: 0 0 0 1.5px var(--hud), 0 0 8px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+.is-live .st-handle {
+  background: var(--ok);
+}
+.st-ticks span {
+  position: absolute;
+  bottom: 0;
+  transform: translateX(-50%);
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--text-faint);
+  white-space: nowrap;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.st-ago { margin-left: 0.6em; font-weight: 500; color: var(--text-muted); }
+.st-tip-what { margin-left: 0.5em; color: var(--text-muted); }
+.st-tip {
+  position: absolute;
+  bottom: 52px;
+  transform: translateX(-50%);
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--sheet);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .st-play:hover:not(:disabled),
+  .st-speed:hover:not(:disabled) {
+    background: rgba(var(--lift), 0.08);
+  }
+  .st-live:hover:not(:disabled) {
+    background: var(--accent-strong);
+  }
+}
+
+/* Phone: edge to edge under the header, the spans and live button tighter. */
+.mobile-app .sensor-timeline {
+  top: 8px;
+  width: calc(100% - 16px);
+  padding: 7px 8px 3px;
+}
+.mobile-app .st-spans button {
+  padding: 0 7px;
+}
+/* A narrow screen keeps the time and drops the rest: "1h 24h 7d", "Live", no "3 h ago". */
+.st-short {
+  display: none;
+}
+@media (max-width: 480px) {
+  .st-long,
+  .st-ago {
+    display: none;
+  }
+  .st-short {
+    display: inline;
+  }
+}
+
+/* Switching Plan and 3D on the phone (MobileApp's switchView): the shared screen switch. The
+   drawing's picture slides and fades; everything over it holds still on its own layer. */
+.vt-view .m-header { view-transition-name: tx-bar; }
+.vt-view .m-dock { view-transition-name: tx-dock; }
+.vt-view .m-undo { view-transition-name: tx-undo; }
+.vt-view .m-selected { view-transition-name: tx-selected; }
+.vt-view .sensor-timeline { view-transition-name: tx-timeline; }
+.vt-view .m-hint { view-transition-name: tx-hint; }
+.vt-view .dim-heights { view-transition-name: tx-dims; }
+.vt-view #osmosis-ver { view-transition-name: tx-badge; }
+.vt-view::view-transition-group(*), .vt-view::view-transition-old(*), .vt-view::view-transition-new(*) { animation: none; }
+.vt-view::view-transition-old(tx-bar), .vt-view::view-transition-old(tx-dock), .vt-view::view-transition-old(tx-undo), .vt-view::view-transition-old(tx-selected),
+.vt-view::view-transition-old(tx-timeline), .vt-view::view-transition-old(tx-hint), .vt-view::view-transition-old(tx-dims),
+.vt-view::view-transition-old(tx-badge) { display: none; }
+.vt-view::view-transition-old(tx-page) { animation: tx-out 170ms cubic-bezier(.4, 0, 1, 1) both; }
+.vt-view::view-transition-new(tx-page) { animation: tx-in 280ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes tx-out { to { opacity: 0; transform: translateX(var(--tx-out, 0)); } }
+@keyframes tx-in { from { opacity: 0; transform: translateX(var(--tx-in, 0)); } }
+
+/* The Display menu grows out of the button that opened it instead of appearing in one frame: a short fade and
+   scale from that corner. Reduced motion keeps the fade alone. */
+.display-panel { transform-origin: top left; animation: pop-open 200ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes pop-open { from { opacity: 0; transform: scale(.96) translateY(-4px); } }
+@keyframes pop-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .display-panel { animation-name: pop-fade; }
+}
+
+/* ---------- measuring (the tape) ---------- */
+
+/* The length on the tape: Home's colour, big enough to read at arm's length. */
+.measure-figure {
+  display: block;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #0b1824;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+/* What to do next, or the length, above the dock while measuring. */
+.m-measure-chip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--dock-y) + 52px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 128px);
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--hud);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--accent);
+  box-shadow: 0 6px 22px var(--shadow);
+  font-size: 14px;
+  color: var(--text);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.m-measure-chip b {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  color: var(--accent-strong);
+}

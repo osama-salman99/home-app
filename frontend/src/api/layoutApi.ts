@@ -1,0 +1,59 @@
+import { useEffect, useRef, useState } from 'react';
+import { useLayoutStore } from '../state/layoutStore';
+
+export type SaveStatus = 'idle' | 'saving' | 'saved';
+
+export async function fetchLayout() {
+  const res = await fetch('/api/layout');
+  if (!res.ok) return null;
+  return res.json();
+}
+
+async function putLayout(body: unknown) {
+  await fetch('/api/layout', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+/** Loads the saved layout once, then autosaves on every change (debounced). */
+export function useLayoutPersistence(): SaveStatus {
+  const [status, setStatus] = useState<SaveStatus>('idle');
+  const loadedRef = useRef(false);
+  const timerRef = useRef<number | undefined>(undefined);
+
+  const items = useLayoutStore((s) => s.items);
+  const sun = useLayoutStore((s) => s.sun);
+  const gridSnap = useLayoutStore((s) => s.gridSnap);
+  const hydrate = useLayoutStore((s) => s.hydrate);
+  const hydrated = useLayoutStore((s) => s.hydrated);
+
+  useEffect(() => {
+    fetchLayout()
+      .then((data) => {
+        if (data && Array.isArray(data.items)) {
+          hydrate(data);
+        } else {
+          hydrate({ items: [] });
+        }
+      })
+      .catch(() => hydrate({ items: [] }))
+      .finally(() => {
+        loadedRef.current = true;
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated || !loadedRef.current) return;
+    setStatus('saving');
+    window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
+      putLayout({ items, sun, gridSnap }).then(() => setStatus('saved'));
+    }, 600);
+    return () => window.clearTimeout(timerRef.current);
+  }, [items, sun, gridSnap, hydrated]);
+
+  return status;
+}

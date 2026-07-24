@@ -1,0 +1,61 @@
+server:
+  port: 8230
+  # Behind a web server on the same machine, which terminates TLS.
+  address: 127.0.0.1
+
+management:
+  server:
+    # Health on its own port (MANAGEMENT_SERVER_PORT), bound to 127.0.0.1; without this it
+    # listened on every interface.
+    address: 127.0.0.1
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+spring:
+  datasource:
+    # PostgreSQL, which two copies of the app can share while one hands over to the other.
+    # The password comes from the environment (HOME_APP_DB_PASSWORD).
+    url: ${HOME_APP_DB_URL:jdbc:postgresql://localhost:5432/home_app}
+    username: ${HOME_APP_DB_USER:home_app}
+    password: ${HOME_APP_DB_PASSWORD:}
+    hikari:
+      # Kept small: several apps can share one PostgreSQL server's connections.
+      maximum-pool-size: 3
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+# The planner is intentionally PUBLIC: anyone can open it with no login. It reuses auth-core's
+# SsoSecurityConfig but marks every path public (public-paths: /**), so the SSO wall never
+# sends anyone to the sign-in for a page or a file. public-paths does not open a controller
+# method, though: each one says who may use it (@PublicEndpoint for the planner's own calls,
+# home:view / home:edit for the owner's private data and for saving). The cookie filter still runs
+# and signs in a request that carries the shared cookie, guests included, so the code checks
+# privileges (Privileges.has), never "signed in". The layout API is a JSON PUT with no CSRF token,
+# so it keeps the csrf-ignore treatment.
+#
+# ONE EXCEPTION, by a higher-precedence chain because ordering means it cannot be done here —
+# `/**` below permits everything and Spring matches in order: /api/designs/** and
+# /api/default-design hold the saved layouts, and changing one needs home:edit (DesignSecurityConfig,
+# which answers 401 signed out and 403 without home:edit rather than redirecting, because they are
+# XHR endpoints behind a page that must keep working signed out).
+osmosis:
+  auth:
+    # The privilege prefix: home:view (the flat's address and aerial photo), home:edit (saving designs
+    # and the flat's own files). The site's domain (BASE_DOMAIN) and owner (ADMIN_USERNAME) are required;
+    # the sign-in page is https://auth.<domain>/ unless osmosis.auth.url names another.
+    service: home
+    public-paths: /**
+    csrf-ignore-patterns: /api/**
+
+app:
+  # The lights service the planner shows live (its sensor, the people it sees, the ceiling lights), e.g.
+  # https://home-control.example.org. Empty: no live layers, and every ceiling light is drawn off.
+  home-control-url: ${HOME_CONTROL_URL:}
+  # The product catalogue (a JSON list; frontend/src/lib/types.ts, Product). The made-up sample by default.
+  products-url: ${PRODUCTS_URL:/sample-products.json}
+  # The flat itself (its apartment file and aerial photo) and its address live in the database: PUT
+  # /api/site/apartment, /api/site/aerial and /api/place (home:edit). Until then a made-up sample flat.

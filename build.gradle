@@ -1,0 +1,68 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.4.4'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'work.osmosis'
+version = '1.0.0'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    runtimeOnly 'com.h2database:h2'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+// The 3D frontend (React + Vite + three.js) lives in frontend/ and is built with npm.
+// Wiring it into the Gradle build means `./gradlew clean build` alone produces a
+// complete jar, same one-command convention as every other service in the fleet.
+tasks.register('npmInstall', Exec) {
+    workingDir 'frontend'
+    commandLine 'npm', 'ci'
+    inputs.file('frontend/package-lock.json')
+    outputs.dir('frontend/node_modules')
+}
+
+tasks.register('npmBuild', Exec) {
+    dependsOn npmInstall
+    workingDir 'frontend'
+    commandLine 'npm', 'run', 'build'
+    inputs.dir('frontend/src')
+    inputs.file('frontend/index.html')
+    outputs.dir('frontend/dist')
+}
+
+// Spring Boot only serves classpath:/static/**, so the built frontend has to land under a
+// "static" folder in the resources output — not just merged into the resources root.
+tasks.register('copyFrontend', Copy) {
+    dependsOn npmBuild
+    from 'frontend/dist'
+    into "$buildDir/resources-frontend/static"
+}
+
+sourceSets {
+    main {
+        resources {
+            srcDir "$buildDir/resources-frontend"
+        }
+    }
+}
+
+processResources.dependsOn copyFrontend
