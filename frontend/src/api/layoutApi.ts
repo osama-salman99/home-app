@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLayoutStore } from '../state/layoutStore';
 
-export type SaveStatus = 'idle' | 'saving' | 'saved';
+export type SaveStatus = 'idle' | 'saving' | 'saved' | 'disabled';
+
+// Temporarily OFF while we're still iterating on the room/shell
+// correctness — every load starts empty and nothing autosaves, so test/QA passes don't leave
+// state behind. Flip back to true once the result looks right.
+const PERSISTENCE_ENABLED = false;
 
 export async function fetchLayout() {
   const res = await fetch('/api/layout');
@@ -30,6 +35,11 @@ export function useLayoutPersistence(): SaveStatus {
   const hydrated = useLayoutStore((s) => s.hydrated);
 
   useEffect(() => {
+    if (!PERSISTENCE_ENABLED) {
+      hydrate({ items: [] });
+      loadedRef.current = true;
+      return;
+    }
     fetchLayout()
       .then((data) => {
         if (data && Array.isArray(data.items)) {
@@ -46,6 +56,7 @@ export function useLayoutPersistence(): SaveStatus {
   }, []);
 
   useEffect(() => {
+    if (!PERSISTENCE_ENABLED) return;
     if (!hydrated || !loadedRef.current) return;
     setStatus('saving');
     window.clearTimeout(timerRef.current);
@@ -55,5 +66,5 @@ export function useLayoutPersistence(): SaveStatus {
     return () => window.clearTimeout(timerRef.current);
   }, [items, sun, gridSnap, hydrated]);
 
-  return status;
+  return PERSISTENCE_ENABLED ? status : 'disabled';
 }
