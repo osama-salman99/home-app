@@ -6,6 +6,10 @@ import { WalkPad } from './ui/WalkPad';
 import { useLayoutPersistence } from './api/layoutApi';
 import { useLayoutStore } from './state/layoutStore';
 
+// Bump on every deploy — a visible build tag so we can confirm the browser isn't serving a stale
+// cached tab before chasing a "still broken after deploy" report.
+const BUILD = 'b29';
+
 export function App() {
   const saveStatus = useLayoutPersistence();
   const viewMode = useLayoutStore((s) => s.viewMode);
@@ -25,6 +29,7 @@ export function App() {
         <div className="viewport-overlay bottom-left">
           <span className="hint">{hint}</span>
         </div>
+        <span className="build-tag" title="build id">{BUILD}</span>
         <WalkPad />
       </div>
       <RightPanel />
