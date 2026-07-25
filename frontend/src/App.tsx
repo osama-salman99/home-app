@@ -7,7 +7,7 @@ import { useLayoutPersistence } from './api/layoutApi';
 
 // Bump on every deploy — a visible build tag so we can confirm the browser isn't serving a stale
 // cached tab before chasing a "still broken after deploy" report.
-const BUILD = 'b32';
+const BUILD = 'b33';
 
 export function App() {
   const saveStatus = useLayoutPersistence();
