@@ -3,6 +3,7 @@ import { TopBar } from './ui/TopBar';
 import { LibraryPanel } from './ui/LibraryPanel';
 import { RightPanel } from './ui/RightPanel';
 import { WalkPad } from './ui/WalkPad';
+import { CanvasErrorBoundary } from './ui/CanvasErrorBoundary';
 import { useLayoutPersistence } from './api/layoutApi';
 
 export function App() {
@@ -13,7 +14,9 @@ export function App() {
       <TopBar saveStatus={saveStatus} />
       <LibraryPanel />
       <div className="viewport">
-        <Scene />
+        <CanvasErrorBoundary>
+          <Scene />
+        </CanvasErrorBoundary>
         <WalkPad />
       </div>
       <RightPanel />
