@@ -1,3 +1,5 @@
+import org.apache.tools.ant.filters.ReplaceTokens
+
 plugins {
     id 'java'
     id 'org.springframework.boot' version '3.4.4'
@@ -67,3 +69,13 @@ sourceSets {
 }
 
 processResources.dependsOn copyFrontend
+
+// Bake the build version into the frontend badge (index.html) and the /version
+// resource (from -PosmosisVersion=v<run> in CI; 'dev' for local builds).
+processResources {
+    def osmosisVersion = (project.findProperty('osmosisVersion') ?: 'dev').toString()
+    inputs.property('osmosisVersion', osmosisVersion)
+    filesMatching(['static/index.html', 'osmosis-version']) {
+        filter(ReplaceTokens, tokens: [OSMOSIS_VERSION: osmosisVersion])
+    }
+}
