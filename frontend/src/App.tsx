@@ -14,7 +14,7 @@ export function App() {
       <div className="viewport">
         <Scene />
         <div className="viewport-overlay bottom-left">
-          <span className="hint">Drag to move · gizmo to rotate · orbit: right-drag, zoom: scroll</span>
+          <span className="hint">Drag to orbit · right-drag to pan/move · scroll to zoom · click a piece to edit</span>
         </div>
       </div>
       <RightPanel />

@@ -1,0 +1,10 @@
+<!--
+  Home's logo (a floor plan), flat in its own colour with no tile behind it: the browser-tab version.
+  It takes the app's deeper colour on a light tab bar and its bright one on a dark tab bar. The home-screen
+  icons are the same logo drawn as lit glass on a dark tile.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <style>.i{color:#6EA5CD}@media (prefers-color-scheme:dark){.i{color:#EDF7FF}}</style>
+  <defs></defs>
+  <g transform="translate(32 32) scale(1.279) translate(-32 -32)"><g class="i" transform="translate(32 32) scale(0.74) translate(-50 -50)" fill="currentColor"><g fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><rect x="24" y="24" width="52" height="52" rx="7"/><path d="M24 55H41M57 55H76M50 24V40"/></g></g></g>
+</svg>
