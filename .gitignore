@@ -7,3 +7,4 @@ frontend/tsconfig.tsbuildinfo
 data/
 *.mv.db
 *.trace.db
+frontend/public/products.json
