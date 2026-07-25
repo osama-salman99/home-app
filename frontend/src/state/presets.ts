@@ -4,7 +4,7 @@ import type { PlacedItem, SunSettings } from '../lib/types';
 // Curated style presets — full furnishings of the flat built from the real IKEA catalog, validated for
 // fit and clearances. Served from the /media Caddy volume alongside products.json; bump
 // PRESETS_VERSION on republish (the assets carry a 1-year immutable cache).
-const PRESETS_VERSION = '20260725f';
+const PRESETS_VERSION = '20260725g';
 
 export interface Preset {
   id: string;
