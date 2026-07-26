@@ -6,11 +6,14 @@ import { RightPanel } from './ui/RightPanel';
 import { WalkPad } from './ui/WalkPad';
 import { PresetsPanel } from './ui/PresetsPanel';
 import { CanvasErrorBoundary } from './ui/CanvasErrorBoundary';
+import { MobileApp } from './ui/MobileApp';
+import { useIsPhone } from './ui/useIsPhone';
 import { useLayoutPersistence } from './api/layoutApi';
 import { useLayoutStore } from './state/layoutStore';
 
 export function App() {
   const saveStatus = useLayoutPersistence();
+  const isPhone = useIsPhone();
 
   // Global undo/redo: ⌘Z / Ctrl+Z (redo with ⇧ or Ctrl+Y). Ignored while typing in a field so the
   // browser's native text-undo still works there.
@@ -33,6 +36,9 @@ export function App() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  // Phone: a stripped-down Plan-only viewer with a design-style picker. Desktop is unchanged.
+  if (isPhone) return <MobileApp />;
 
   return (
     <div className="app">
