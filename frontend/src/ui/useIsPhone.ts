@@ -1,19 +1,13 @@
 import { useEffect, useState } from 'react';
+import { isPhoneViewport } from '../lib/device';
 
-// A phone is a touch-class device or a very narrow viewport — same test the store uses to pick the
-// default view, kept reactive here so an orientation change / resize re-evaluates. Desktop always
-// resolves to false, so the desktop experience is never affected.
-function detect(): boolean {
-  if (typeof window === 'undefined') return false;
-  const narrow = Math.min(window.innerWidth, window.innerHeight) < 640;
-  const mobileUA = /Mobi|Android|iPhone|iPod/i.test(navigator.userAgent);
-  return mobileUA || narrow;
-}
-
+// Reactive phone check (viewport-size only — see lib/device). Re-evaluates on resize / orientation
+// change and when "request desktop site" widens the viewport, so tablets and desktop always get the
+// full app.
 export function useIsPhone(): boolean {
-  const [phone, setPhone] = useState(detect);
+  const [phone, setPhone] = useState(isPhoneViewport);
   useEffect(() => {
-    const on = () => setPhone(detect());
+    const on = () => setPhone(isPhoneViewport());
     window.addEventListener('resize', on);
     window.addEventListener('orientationchange', on);
     return () => {
