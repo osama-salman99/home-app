@@ -4,7 +4,6 @@ import { TopBar } from './ui/TopBar';
 import { LibraryPanel } from './ui/LibraryPanel';
 import { RightPanel } from './ui/RightPanel';
 import { WalkPad } from './ui/WalkPad';
-import { PresetsPanel } from './ui/PresetsPanel';
 import { CanvasErrorBoundary } from './ui/CanvasErrorBoundary';
 import { MobileApp } from './ui/MobileApp';
 import { useIsPhone } from './ui/useIsPhone';
@@ -37,7 +36,7 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Phone: a stripped-down Plan-only viewer with a design-style picker. Desktop is unchanged.
+  // Phone: a stripped-down Plan-only viewer. Desktop is unchanged.
   if (isPhone) return <MobileApp />;
 
   return (
@@ -48,7 +47,6 @@ export function App() {
         <CanvasErrorBoundary>
           <Scene />
         </CanvasErrorBoundary>
-        <PresetsPanel />
         <WalkPad />
       </div>
       <RightPanel />
