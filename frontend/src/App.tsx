@@ -14,12 +14,21 @@ export function App() {
   const saveStatus = useLayoutPersistence();
   const isPhone = useIsPhone();
 
-  // Global undo/redo: ⌘Z / Ctrl+Z (redo with ⇧ or Ctrl+Y). Ignored while typing in a field so the
-  // browser's native text-undo still works there.
+  // Global shortcuts: ⌘Z / Ctrl+Z to undo (redo with ⇧ or Ctrl+Y), Backspace or Delete to remove the
+  // selected piece. All ignored while typing in a field, so Backspace still deletes characters in the
+  // numeric dimension inputs and the browser's own text-undo keeps working there.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (e.key === 'Backspace' || e.key === 'Delete') {
+        const { selectedId, removeItem } = useLayoutStore.getState();
+        if (!selectedId) return;
+        // Backspace is still "go back" in some browsers, and the piece is already gone by then.
+        e.preventDefault();
+        removeItem(selectedId); // takes its own undo snapshot, so ⌘Z brings the piece back
+        return;
+      }
       const mod = e.metaKey || e.ctrlKey;
       if (!mod) return;
       const k = e.key.toLowerCase();
