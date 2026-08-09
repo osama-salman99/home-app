@@ -39,6 +39,17 @@ function shade(hex: string, amount: number): string {
   return `#${c.getHexString()}`;
 }
 
+/**
+ * The scribed joint colour. Fronts are drawn as a recessed line, which on a mid-tone carcase means
+ * a darker shade — but on a black unit (and black is what half of this range actually comes in) a
+ * darker line is no line at all, and the bench goes back to reading as one plain block. So the
+ * scribing goes the other way on a dark body: it becomes the highlight along the shadow gap.
+ */
+function jointColor(hex: string): string {
+  const { l } = new THREE.Color(hex).getHSL({ h: 0, s: 0, l: 0 });
+  return shade(hex, l < 0.28 ? 0.16 : -0.14);
+}
+
 function upperStyle(name?: string): 'shelves' | 'cabinets' {
   return /\b(LACK|BERGSHULT|LAIVA)\b/i.test(name ?? '') ? 'shelves' : 'cabinets';
 }
@@ -120,7 +131,7 @@ export function TvUnit({
 }) {
   const w = cmToM(wCm);
   const d = cmToM(dCm);
-  const dark = shade(color, -0.14);
+  const dark = jointColor(color);
   const plinthColor = shade(color, -0.3);
 
   // A plain bench: the whole height is the carcase, lifted off the floor on a recessed plinth.
