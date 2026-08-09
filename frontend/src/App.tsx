@@ -56,17 +56,17 @@ export function App() {
   return (
     <div className="app">
       <TopBar />
-      <div className="leftcol">
-        <LibraryPanel />
-        <DesignsPanel />
-      </div>
+      <LibraryPanel />
       <div className="viewport">
         <CanvasErrorBoundary>
           <Scene />
         </CanvasErrorBoundary>
         <WalkPad />
       </div>
-      <RightPanel />
+      <div className="rightcol">
+        <RightPanel />
+        <DesignsPanel />
+      </div>
     </div>
   );
 }

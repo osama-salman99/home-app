@@ -32,7 +32,7 @@ const Icon = {
 };
 
 /**
- * The designs list, pinned to the bottom of the left column.
+ * The designs list, pinned to the bottom of the right column under the inspector.
  *
  * Empty always heads the list and is deliberately inert — no rename, no delete, no autosave into it.
  * It can still be made the default, which is the one thing it is for: opening on a bare apartment.
