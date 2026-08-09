@@ -6,13 +6,18 @@ import { RightPanel } from './ui/RightPanel';
 import { WalkPad } from './ui/WalkPad';
 import { CanvasErrorBoundary } from './ui/CanvasErrorBoundary';
 import { MobileApp } from './ui/MobileApp';
+import { DesignsPanel } from './ui/DesignsPanel';
 import { useIsPhone } from './ui/useIsPhone';
-import { useLayoutPersistence } from './api/layoutApi';
+import { useDesignsStore } from './state/designsStore';
 import { useLayoutStore } from './state/layoutStore';
 
 export function App() {
-  const saveStatus = useLayoutPersistence();
   const isPhone = useIsPhone();
+
+  // Work out whether we're signed in, then open the default design (Empty when we aren't).
+  useEffect(() => {
+    useDesignsStore.getState().init();
+  }, []);
 
   // Global shortcuts: ⌘Z / Ctrl+Z to undo (redo with ⇧ or Ctrl+Y), Backspace or Delete to remove the
   // selected piece. All ignored while typing in a field, so Backspace still deletes characters in the
@@ -50,8 +55,11 @@ export function App() {
 
   return (
     <div className="app">
-      <TopBar saveStatus={saveStatus} />
-      <LibraryPanel />
+      <TopBar />
+      <div className="leftcol">
+        <LibraryPanel />
+        <DesignsPanel />
+      </div>
       <div className="viewport">
         <CanvasErrorBoundary>
           <Scene />
