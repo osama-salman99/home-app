@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Scene } from './three/Scene';
 import { TopBar } from './ui/TopBar';
 import { LibraryPanel } from './ui/LibraryPanel';
@@ -11,8 +11,30 @@ import { useIsPhone } from './ui/useIsPhone';
 import { useDesignsStore } from './state/designsStore';
 import { useLayoutStore } from './state/layoutStore';
 
+// The catalog panel starts collapsed: the room is what you came to look at, and the library is only
+// needed while adding pieces. The choice is remembered so it doesn't have to be re-made every visit,
+// but a first visit always opens with the widest possible viewport.
+const LIBRARY_KEY = 'home-app.library-open';
+
+function readLibraryOpen(): boolean {
+  try {
+    return window.localStorage.getItem(LIBRARY_KEY) === '1';
+  } catch {
+    return false; // private mode / blocked storage — collapsed is still the right default
+  }
+}
+
 export function App() {
   const isPhone = useIsPhone();
+  const [libraryOpen, setLibraryOpen] = useState(readLibraryOpen);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(LIBRARY_KEY, libraryOpen ? '1' : '0');
+    } catch {
+      /* not worth surfacing — the panel still works, it just won't be remembered */
+    }
+  }, [libraryOpen]);
 
   // Work out whether we're signed in, then open the default design (Empty when we aren't).
   useEffect(() => {
@@ -54,9 +76,22 @@ export function App() {
   if (isPhone) return <MobileApp />;
 
   return (
-    <div className="app">
+    <div className={`app ${libraryOpen ? '' : 'library-collapsed'}`}>
       <TopBar />
       <LibraryPanel />
+      {/* The handle sits on the seam between panel and viewport, so it reads as the panel's edge
+          whichever side it's on, and stays in the same place when the panel slides away. */}
+      <button
+        className="library-handle"
+        onClick={() => setLibraryOpen((v) => !v)}
+        title={libraryOpen ? 'Hide the catalog' : 'Show the catalog'}
+        aria-label={libraryOpen ? 'Hide the catalog' : 'Show the catalog'}
+        aria-expanded={libraryOpen}
+      >
+        <svg viewBox="0 0 12 24" fill="none" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+          <path d={libraryOpen ? 'M8 8 4 12l4 4' : 'M4 8l4 4-4 4'} />
+        </svg>
+      </button>
       <div className="viewport">
         <CanvasErrorBoundary>
           <Scene />
