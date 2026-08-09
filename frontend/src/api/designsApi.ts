@@ -23,6 +23,12 @@ export interface DesignMeta {
 export interface DesignPayload {
   items: PlacedItem[];
   sun?: SunSettings;
+  /**
+   * Legacy: snap used to be saved with the design. It is a drafting aid, not part of the flat, and
+   * a design that had it on turned it back on for every device that opened it — so it is now a
+   * session-only toggle that always starts off. Kept in the type only to read old payloads.
+   * @deprecated
+   */
   gridSnap?: boolean;
 }
 
