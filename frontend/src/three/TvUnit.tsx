@@ -1,6 +1,7 @@
 import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { cmToM } from '../lib/units';
+import { BestaLackCombi } from './BestaLackCombi';
 
 /**
  * TV furniture, from a 45 cm bench to a 2.3 m storage wall — off one parametric build.
@@ -116,19 +117,35 @@ function Carcase({
   );
 }
 
+/**
+ * BESTÅ / LACK is the one combination in this family whose packing list I have, and it is not a
+ * symmetric TV wall at all — it steps up from a low door unit through the bench to a glass-door
+ * column. Matched on name rather than on the Å, which the catalog is not guaranteed to spell in one
+ * normalisation.
+ */
+function isBestaLack(name?: string): boolean {
+  return /BEST/i.test(name ?? '') && /\bLACK\b/i.test(name ?? '');
+}
+
 export function TvUnit({
   w: wCm,
   d: dCm,
   h: hCm,
   color,
   name,
+  mirrored,
 }: {
   w: number;
   d: number;
   h: number;
   color: string;
   name?: string;
+  mirrored?: boolean;
 }) {
+  if (isBestaLack(name) && hCm >= COMBI_MIN_H) {
+    return <BestaLackCombi w={wCm} d={dCm} h={hCm} color={color} mirrored={mirrored} />;
+  }
+
   const w = cmToM(wCm);
   const d = cmToM(dCm);
   const dark = jointColor(color);
