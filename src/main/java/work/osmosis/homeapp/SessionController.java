@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
  * "Am I signed in?" — the one thing the public page needs to know before it decides whether to offer
  * saving at all.
  *
- * <p>Deliberately public. It falls through to crawler-core's chain, where the SSO cookie filter still
+ * <p>Deliberately public. It falls through to auth-core's chain, where the SSO cookie filter still
  * runs even though every path is permitted, so a request carrying a valid cookie arrives here already
  * authenticated. Asking {@code /api/designs} instead would work but would make a 401 the normal case
  * on first load, which is noise in the console and in the logs for something that is not an error.
