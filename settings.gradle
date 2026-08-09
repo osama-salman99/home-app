@@ -5,3 +5,8 @@ rootProject.name = 'home-app'
 // vendoring the whole crawler toolkit for a login — home-app is not a crawler and used only the
 // wall out of it.
 include ':auth-core'
+
+// version-core owns the /version endpoint every service in the fleet serves, so the launcher
+// and the stale-cache check can ask any of them the same question. Vendored the same way, and
+// declared here or the build stops at "Project with path ':version-core' could not be found".
+include ':version-core'
