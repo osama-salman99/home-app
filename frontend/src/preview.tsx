@@ -19,6 +19,8 @@ const d = +(p.get('d') || 90);
 const h = +(p.get('h') || 80);
 const color = p.get('color') || '#b0724a';
 const material = (p.get('material') || undefined) as MaterialFamily | undefined;
+// Some archetypes vary by product name (a TV bench vs a "combi" storage wall) — pass it through.
+const itemName = p.get('name') || undefined;
 
 function GlbModel({ url }: { url: string }) {
   // Real IKEA models are DRACO-compressed (glb_draco) — enable the draco decoder.
@@ -28,7 +30,7 @@ function GlbModel({ url }: { url: string }) {
 
 function Piece() {
   if (glb) return <GlbModel url={glb} />;
-  return <FurnitureMesh shape={shape} w={w} d={d} h={h} color={color} material={material} />;
+  return <FurnitureMesh shape={shape} w={w} d={d} h={h} color={color} material={material} name={itemName} />;
 }
 
 // Rough scene scale for lighting/shadow sizing (real GLBs are ~1-2.5m; procedural uses its dims).
