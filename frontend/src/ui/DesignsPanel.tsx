@@ -37,8 +37,8 @@ const Icon = {
  * Empty always heads the list and is deliberately inert — no rename, no delete, no autosave into it.
  * It can still be made the default, which is the one thing it is for: opening on a bare apartment.
  *
- * Signed out there is nothing but Empty and a sign-in link, because the designs API is walled while
- * the planner itself is public.
+ * Signed out the whole list is still here and every design still opens; what disappears is every
+ * control that would change something, because only reading is public.
  */
 export function DesignsPanel() {
   const designs = useDesignsStore((s) => s.designs);
@@ -161,13 +161,13 @@ export function DesignsPanel() {
 
       {ready && !authenticated && (
         <p className="designs-signedout">
-          {lostSession ? 'Session expired — ' : 'Not signed in — '}
-          <a href={signInUrl()}>sign in</a> to save designs. Anything you place now stays in this tab
-          only.
+          {lostSession ? 'Session expired — ' : 'Read-only — '}
+          open any design to look around; anything you change stays in this tab.{' '}
+          <a href={signInUrl()}>Sign in</a> to edit and save.
         </p>
       )}
       {authenticated && currentId === EMPTY_ID && (
-        <p className="designs-note">Editing here starts a new design automatically.</p>
+        <p className="designs-note">Nothing here is saved — use + or duplicate to start a design.</p>
       )}
     </section>
   );
