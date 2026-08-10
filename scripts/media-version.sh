@@ -224,13 +224,17 @@ cmd_put() {
 }
 
 cmd_restore() {
-  local exact='' snap=''
+  # --exact is documented as trailing (restore SNAP [RELPATH...] [--exact]) as well as leading, so
+  # scan every argument for it rather than stopping at the snapshot name — an earlier version stopped,
+  # and silently took a trailing --exact for a file to restore.
+  local exact='' snap='' files=()
   while [ $# -gt 0 ]; do
     case $1 in
-      --exact) exact=1; shift ;;
+      --exact) exact=1 ;;
       -*) die "restore: unknown option $1" ;;
-      *) snap=$1; shift; break ;;
+      *) if [ -z "$snap" ]; then snap=$1; else files+=("$1"); fi ;;
     esac
+    shift
   done
   snap=$(resolve_snapshot "$snap"); [ -n "$snap" ] && [ -d "$STORE/$snap" ] || die "restore: no such snapshot"
 
@@ -238,7 +242,7 @@ cmd_restore() {
   # the accident it was fixing.
   cmd_snapshot -l "pre-restore" >/dev/null
 
-  local files=("$@") rel n=0
+  local rel n=0
   if [ ${#files[@]} -eq 0 ]; then
     while IFS=$'\t' read -r _s _z rel; do files+=("$rel"); done <"$STORE/$snap/MANIFEST"
   fi
