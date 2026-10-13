@@ -17,6 +17,9 @@ if (typeof window !== 'undefined' && window.location.search.includes('test')) {
   w.__designs = useDesignsStore;
 }
 
+// iOS Safari only applies :active (the pressed look) once some touch listener exists.
+document.addEventListener('touchstart', function () {}, { passive: true });
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <App />
