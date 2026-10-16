@@ -11,10 +11,11 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    // preview.html (one piece of furniture on its own) is a development aid: `vite` still serves
+    // it locally, but it is left out of the build so the live site doesn't publish it.
     rollupOptions: {
       input: {
         main: './index.html',
-        preview: './preview.html',
       },
     },
   },
