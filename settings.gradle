@@ -10,3 +10,6 @@ include ':auth-core'
 // and the stale-cache check can ask any of them the same question. Vendored the same way, and
 // declared here or the build stops at "Project with path ':version-core' could not be found".
 include ':version-core'
+
+// The 3D frontend, a project of its own so the release build makes it alongside the Java code.
+include ':frontend'

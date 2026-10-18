@@ -37,29 +37,14 @@ tasks.named('test') {
     useJUnitPlatform()
 }
 
-// The 3D frontend (React + Vite + three.js) lives in frontend/ and is built with npm.
-// Wiring it into the Gradle build means `./gradlew clean build` alone produces a
-// complete jar, same one-command convention as every other service in the fleet.
-tasks.register('npmInstall', Exec) {
-    workingDir 'frontend'
-    commandLine 'npm', 'ci'
-    inputs.file('frontend/package-lock.json')
-    outputs.dir('frontend/node_modules')
-}
-
-tasks.register('npmBuild', Exec) {
-    dependsOn npmInstall
-    workingDir 'frontend'
-    commandLine 'npm', 'run', 'build'
-    inputs.dir('frontend/src')
-    inputs.file('frontend/index.html')
-    outputs.dir('frontend/dist')
-}
+// The 3D frontend (React + Vite + three.js) lives in frontend/ and is built with npm, by its own
+// Gradle project (frontend/build.gradle). Wiring it into the build means `./gradlew clean build`
+// alone produces a complete jar, same one-command convention as every other service in the fleet.
 
 // Spring Boot only serves classpath:/static/**, so the built frontend has to land under a
 // "static" folder in the resources output — not just merged into the resources root.
 tasks.register('copyFrontend', Copy) {
-    dependsOn npmBuild
+    dependsOn ':frontend:npmBuild'
     from 'frontend/dist'
     into "$buildDir/resources-frontend/static"
 }
