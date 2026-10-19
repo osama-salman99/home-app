@@ -8,7 +8,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 
 /**
- * One saved furniture layout. Same deal as {@link LayoutEntity}: {@code data} is an opaque JSON blob
+ * One saved furniture layout. {@code data} is an opaque JSON blob
  * owned entirely by the frontend (items + sun + gridSnap) and the backend never parses its shape.
  * Only the name and the timestamps are the server's business, because those are what the designs
  * list renders without having to download every layout.
