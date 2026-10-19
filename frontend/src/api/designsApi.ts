@@ -58,6 +58,22 @@ export async function fetchSession(): Promise<boolean> {
   }
 }
 
+/** The flat's address. Only a signed-in visitor gets it (the server answers 401 otherwise). */
+export interface Place {
+  unit: string;
+  street: string;
+  postcode: string;
+  city: string;
+}
+
+export async function fetchPlace(): Promise<Place | null> {
+  try {
+    return await req<Place>('/api/place');
+  } catch {
+    return null;
+  }
+}
+
 export const listDesigns = () =>
   req<{ designs: DesignMeta[]; defaultId: string }>('/api/designs');
 
