@@ -1,0 +1,3 @@
+/* Home's colour, the same one its icons use. */
+:root { --brand: #A5D8FD; --brand-ink: #A5D8FD; --brand-deep: #344B61; --home: #A5D8FD; --home-ink: #A5D8FD; }
+@media (prefers-color-scheme: light) { :root { --brand-ink: #497190; --home-ink: #497190; } }
