@@ -4,6 +4,7 @@ import { TopBar } from './ui/TopBar';
 import { LibraryPanel } from './ui/LibraryPanel';
 import { RightPanel } from './ui/RightPanel';
 import { WalkPad } from './ui/WalkPad';
+import { SensorTimeline } from './ui/SensorTimeline';
 import { SelectionLock } from './ui/SelectionLock';
 import { CanvasErrorBoundary } from './ui/CanvasErrorBoundary';
 import { MobileApp } from './ui/MobileApp';
@@ -99,6 +100,7 @@ export function App() {
         </CanvasErrorBoundary>
         <WalkPad />
         <SelectionLock />
+        <SensorTimeline />
       </div>
       <div className="rightcol">
         <RightPanel />
