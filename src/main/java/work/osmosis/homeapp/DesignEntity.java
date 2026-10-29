@@ -3,7 +3,6 @@ package work.osmosis.homeapp;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
-import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
 import java.time.Instant;
 
@@ -27,8 +26,8 @@ public class DesignEntity {
     @Column(nullable = false, length = 120)
     private String name;
 
-    @Lob
-    @Column(columnDefinition = "CLOB")
+    // Unbounded text; "text" is a type in both PostgreSQL and the tests' H2.
+    @Column(columnDefinition = "text")
     private String data;
 
     private Instant createdAt;
