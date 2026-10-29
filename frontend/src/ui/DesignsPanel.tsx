@@ -127,7 +127,6 @@ export function DesignsPanel() {
                   title={isEmpty ? 'The apartment with no furniture — cannot be edited' : d.name}
                 >
                   {d.name}
-                  {isEmpty && <em className="designs-lock" aria-hidden> · fixed</em>}
                 </button>
               )}
 
