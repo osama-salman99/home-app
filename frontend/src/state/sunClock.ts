@@ -17,11 +17,41 @@ function pinned(): number | null {
 
 const pin = pinned();
 
-export const useSunClock = create<{ now: number }>(() => ({ now: pin ?? Date.now() }));
+export const useSunClock = create<{ now: number; forceDaylight: boolean; setForceDaylight: (v: boolean) => void }>(
+  (set) => ({
+    now: pin ?? Date.now(),
+    forceDaylight: false,
+    setForceDaylight: (v) => set({ forceDaylight: v }),
+  }),
+);
 
 if (pin === null) window.setInterval(() => useSunClock.setState({ now: Date.now() }), 60_000);
 
 export function useSolar(): SunPosition & { now: number } {
   const now = useSunClock((s) => s.now);
   return useMemo(() => ({ ...sunPosition(new Date(now)), now }), [now]);
+}
+
+const smooth = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+// The sun the scene is lit by. `day` runs from 0 (night: the sun 6° or more below the horizon, the
+// end of civil twilight) to 1 (the sun 4° up), so dusk fades instead of switching. "Force daylight"
+// swaps a sun that is not fully up for today's 13:00 sun, roughly solar noon here in either season.
+export function useSceneSun(): SunPosition & { now: number; day: number; forced: boolean } {
+  const solar = useSolar();
+  const force = useSunClock((s) => s.forceDaylight);
+  return useMemo(() => {
+    let pos: SunPosition = solar;
+    let forced = false;
+    if (force && solar.elevationDeg < 4) {
+      const noon = new Date(solar.now);
+      noon.setHours(13, 0, 0, 0);
+      pos = sunPosition(noon);
+      forced = true;
+    }
+    return { ...pos, now: solar.now, day: smooth(-6, 4, pos.elevationDeg), forced };
+  }, [solar, force]);
 }
