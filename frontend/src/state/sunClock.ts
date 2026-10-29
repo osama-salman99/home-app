@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { create } from 'zustand';
+import { useLayoutStore } from './layoutStore';
 import { sunPosition, type SunPosition } from '../lib/sun';
 
 // The scene's clock. It follows real time, ticking once a minute (the sun moves ~0.25° a minute,
@@ -36,6 +37,17 @@ const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
+
+// How bright the flat's sky-lit surroundings are: the "Darkest" level at night, rising with `day` to the
+// "Brightest" level in full daylight (both from the Light tab). Drives the sky fill, the reflections,
+// the outdoor ground and the haze; the direct sun is scaled by Brightest only, since it is gone at night.
+export const NIGHT_DEFAULT = 0.12;
+export function useLightLevel(): { level: number; brightest: number } {
+  const day = useSceneSun().day;
+  const darkest = useLayoutStore((s) => s.sun.darkest ?? NIGHT_DEFAULT);
+  const brightest = useLayoutStore((s) => s.sun.brightest ?? 1);
+  return { level: darkest + (brightest - darkest) * day, brightest };
+}
 
 // The sun the scene is lit by. `day` runs from 0 (night: the sun 6° or more below the horizon, the
 // end of civil twilight) to 1 (the sun 4° up), so dusk fades instead of switching. "Force daylight"
