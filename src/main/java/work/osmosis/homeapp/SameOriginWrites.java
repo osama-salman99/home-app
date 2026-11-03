@@ -5,6 +5,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.net.URI;
 import java.util.Set;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -13,7 +14,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * Only this site's own page may save, rename or delete a design. The login cookie covers every
  * *.example.test site and the design API carries no CSRF token, so without this a page on any
  * sibling site could change or delete designs from the visitor's browser. Browsers mark the page's
- * own fetches Sec-Fetch-Site: same-origin; tools that send no header still pass. Same rule as
+ * own fetches Sec-Fetch-Site: same-origin. An older browser that leaves that header out still names
+ * the page it came from in Origin, so a foreign Origin is refused too; tools that send neither header
+ * still pass. Same rule as
  * vps-health's sameOriginOnly, session-controller's do_POST and media-app's SameOriginWrites.
  */
 @Component
@@ -25,10 +28,24 @@ public class SameOriginWrites extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         String site = request.getHeader("Sec-Fetch-Site");
-        if (!READS.contains(request.getMethod()) && site != null && !site.equals("same-origin")) {
+        boolean foreign = site != null ? !site.equals("same-origin") : foreignOrigin(request);
+        if (!READS.contains(request.getMethod()) && foreign) {
             response.sendError(HttpServletResponse.SC_FORBIDDEN, "cross-origin request refused");
             return;
         }
         chain.doFilter(request, response);
+    }
+
+    /** True when the request names a page on another host as its origin ("null" counts as foreign). */
+    static boolean foreignOrigin(HttpServletRequest request) {
+        String origin = request.getHeader("Origin");
+        if (origin == null) return false;
+        String host = request.getHeader("Host") != null ? request.getHeader("Host") : request.getServerName();
+        try {
+            String from = URI.create(origin.trim()).getHost();
+            return from == null || host == null || !from.equalsIgnoreCase(host.replaceFirst(":\\d+$", ""));
+        } catch (IllegalArgumentException e) {
+            return true;
+        }
     }
 }
