@@ -1,5 +1,7 @@
 package work.osmosis.homeapp;
 
+import eu.osmosis.auth.core.PublicEndpoint;
+import eu.osmosis.auth.core.RequiresPrivilege;
 import tools.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -19,16 +21,20 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * CRUD for saved designs, plus which one opens by default.
  *
- * <p>Every path here is walled by {@link DesignSecurityConfig} — the planner itself is public, but a
- * design is the user's own work and only they may read or write it. Unauthenticated callers get a
- * 401, never a redirect, so the public page can quietly fall back to the read-only Empty design
- * instead of bouncing a casual visitor to a login screen.
+ * <p>Reading is public: anyone may open and walk around a saved design. Every change needs
+ * {@code home:edit} (the class default below), enforced by {@link DesignSecurityConfig}'s chain and
+ * again by auth-core just before the method runs. A signed-out caller gets a 401, never a redirect, so
+ * the public page can quietly stay read-only instead of bouncing a casual visitor to a login screen.
  *
  * <p>{@code data} is passed through verbatim: it is the frontend's layout blob and the shape of it
  * is not this service's business.
  */
 @RestController
+@RequiresPrivilege(DesignController.EDIT)
 public class DesignController {
+
+    /** Saving, renaming, deleting and choosing the default design. */
+    static final String EDIT = "home:edit";
 
     /** The synthetic, immutable design. Never a row; accepted only as a default-design pointer. */
     static final String EMPTY_ID = "empty";
@@ -48,6 +54,7 @@ public class DesignController {
 
     // ---------- list ----------
 
+    @PublicEndpoint
     @GetMapping("/api/designs")
     public Map<String, Object> list() {
         List<Map<String, Object>> out = designs.findAllByOrderByCreatedAtAsc().stream()
@@ -58,6 +65,7 @@ public class DesignController {
 
     // ---------- one design ----------
 
+    @PublicEndpoint
     @GetMapping("/api/designs/{id}")
     public ResponseEntity<Map<String, Object>> get(@PathVariable String id) throws Exception {
         var found = designs.findById(id);
