@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { App } from './App';
 import { useLayoutStore } from './state/layoutStore';
 import { useDesignsStore } from './state/designsStore';
+import { rememberView } from './state/viewPrefs';
 import './styles.css';
 
 // Test hook: expose the stores on window when the URL carries ?test so the headless verification
@@ -16,6 +17,9 @@ if (typeof window !== 'undefined' && window.location.search.includes('test')) {
   w.__store = useLayoutStore;
   w.__designs = useDesignsStore;
 }
+
+// Opens the way it was left on this device: Plan or 3D, and every layer switch.
+rememberView();
 
 // iOS Safari only applies :active (the pressed look) once some touch listener exists.
 document.addEventListener('touchstart', function () {}, { passive: true });
