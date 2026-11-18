@@ -4,6 +4,7 @@ import { App } from './App';
 import { useLayoutStore } from './state/layoutStore';
 import { useDesignsStore } from './state/designsStore';
 import { rememberView } from './state/viewPrefs';
+import { useMeasureStore } from './state/measureStore';
 import './styles.css';
 
 // Test hook: expose the stores on window when the URL carries ?test so the headless verification
@@ -13,9 +14,11 @@ if (typeof window !== 'undefined' && window.location.search.includes('test')) {
   const w = window as unknown as {
     __store: typeof useLayoutStore;
     __designs: typeof useDesignsStore;
+    __measure: typeof useMeasureStore;
   };
   w.__store = useLayoutStore;
   w.__designs = useDesignsStore;
+  w.__measure = useMeasureStore;
 }
 
 // Opens the way it was left on this device: Plan or 3D, and every layer switch.
