@@ -38,13 +38,20 @@ export class Unauthorised extends Error {
   }
 }
 
+/** The server answered, but not with success (a 409 "too many designs", a 500). */
+export class HttpError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+  }
+}
+
 async function req<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     ...init,
     headers: init?.body ? { 'Content-Type': 'application/json', ...init?.headers } : init?.headers,
   });
   if (res.status === 401 || res.status === 403) throw new Unauthorised();
-  if (!res.ok) throw new Error(`${init?.method ?? 'GET'} ${url} → ${res.status}`);
+  if (!res.ok) throw new HttpError(res.status, `${init?.method ?? 'GET'} ${url} → ${res.status}`);
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }

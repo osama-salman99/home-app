@@ -47,6 +47,7 @@ export function DesignsPanel() {
   const authenticated = useDesignsStore((s) => s.authenticated);
   const lostSession = useDesignsStore((s) => s.lostSession);
   const ready = useDesignsStore((s) => s.ready);
+  const notice = useDesignsStore((s) => s.notice);
 
   const open = useDesignsStore((s) => s.open);
   const createNew = useDesignsStore((s) => s.createNew);
@@ -158,6 +159,11 @@ export function DesignsPanel() {
         })}
       </ul>
 
+      {notice && (
+        <p className="designs-notice" role="alert">
+          {notice}
+        </p>
+      )}
       {ready && !authenticated && (
         <p className="designs-signedout">
           {lostSession ? 'Session expired — ' : 'Read-only — '}
