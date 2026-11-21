@@ -1,16 +1,18 @@
-import { Component, type ReactNode } from 'react';
+import { Component, Fragment, type ReactNode } from 'react';
 
 interface State {
   failed: boolean;
+  /** Bumped by "Try again" so the 3D view starts from scratch instead of reusing the broken one. */
+  attempt: number;
 }
 
 // Isolates the 3D <Canvas> so a WebGL failure (context couldn't start, driver crash, a bad model)
-// no longer blanks the entire app — the furniture library, shopping list and panels keep working.
+// no longer blanks the entire app; the rest of the page keeps working.
 // Error boundaries must be class components; this is the one class in the codebase for that reason.
-export class CanvasErrorBoundary extends Component<{ children: ReactNode }, State> {
-  state: State = { failed: false };
+export class CanvasErrorBoundary extends Component<{ children: ReactNode; phone?: boolean }, State> {
+  state: State = { failed: false, attempt: 0 };
 
-  static getDerivedStateFromError(): State {
+  static getDerivedStateFromError(): Partial<State> {
     return { failed: true };
   }
 
@@ -18,21 +20,26 @@ export class CanvasErrorBoundary extends Component<{ children: ReactNode }, Stat
     console.error('3D view failed:', error);
   }
 
+  private retry = () => this.setState((s) => ({ failed: false, attempt: s.attempt + 1 }));
+
   render() {
     if (this.state.failed) {
       return (
-        <div className="canvas-fallback">
+        <div className="canvas-fallback" role="alert">
           <div className="canvas-fallback-card">
             <h2>3D view unavailable</h2>
             <p>
-              This device or browser couldn&apos;t start WebGL, so the room can&apos;t be shown. The furniture
-              library and shopping list still work — try a different browser or a device with hardware
-              graphics for the 3D view.
+              {this.props.phone
+                ? 'This phone couldn’t start the 3D view just now. Your designs are safe.'
+                : 'This browser couldn’t start the 3D view. Your designs are safe, and the furniture library and shopping list still work.'}
             </p>
+            <button type="button" className="canvas-fallback-retry" onClick={this.retry}>
+              Try again
+            </button>
           </div>
         </div>
       );
     }
-    return this.props.children;
+    return <Fragment key={this.state.attempt}>{this.props.children}</Fragment>;
   }
 }
