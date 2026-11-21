@@ -83,11 +83,15 @@ export const loadDesign = (id: string) =>
 export const createDesign = (name: string, data: DesignPayload) =>
   req<DesignMeta>('/api/designs', { method: 'POST', body: JSON.stringify({ name, data }) });
 
-export const saveDesign = (id: string, data: DesignPayload) =>
-  req<DesignMeta>(`/api/designs/${encodeURIComponent(id)}`, {
+export const saveDesign = (id: string, data: DesignPayload, keepalive = false) => {
+  const body = JSON.stringify({ data });
+  return req<DesignMeta>(`/api/designs/${encodeURIComponent(id)}`, {
     method: 'PUT',
-    body: JSON.stringify({ data }),
+    body,
+    // A keepalive request survives the page closing, but browsers cap its body at 64 KB.
+    keepalive: keepalive && body.length < 60_000,
   });
+};
 
 export const renameDesign = (id: string, name: string) =>
   req<DesignMeta>(`/api/designs/${encodeURIComponent(id)}`, {
