@@ -25,7 +25,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * instead keeps the freshness guarantee (the browser still asks the server before reusing it) while
  * allowing the tab to be restored as it was left.
  *
- * <p>The colour stylesheet is asked for by the page with the release in its address
+ * <p>The colour stylesheet and the tab icon are asked for by the page with the release in its address
  * ({@code /brand.css?v=v298}), and only those addresses may be kept, for a year: a new release changes the address,
  * so a phone can never run yesterday's styles against today's page, and opening the app no longer fetches
  * files it already has. Without the release in the address (an older page) they keep {@code no-store}:
@@ -47,8 +47,11 @@ class CachePolicyConfig {
         return "/".equals(path) || "/index.html".equals(path);
     }
 
-    /** The page's own stylesheet outside the hashed bundle, which it asks for with the release in the address. */
-    private static final Set<String> VERSIONED = Set.of("/brand.css");
+    /**
+     * The page's own stylesheet and tab icon outside the hashed bundle, which it asks for with the release in the
+     * address (the icon was fetched again on every open).
+     */
+    private static final Set<String> VERSIONED = Set.of("/brand.css", "/favicon.svg");
 
     /** Kept by the phone for a year, as the address changes with every release. */
     static final String KEEP = "private, max-age=31536000, immutable";

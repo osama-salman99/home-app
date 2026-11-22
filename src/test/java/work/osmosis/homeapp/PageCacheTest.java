@@ -35,13 +35,16 @@ class PageCacheTest {
                     .andExpect(status().isOk())
                     .andExpect(header().string("Cache-Control", "no-cache"));
         }
-        mvc.perform(get("/brand.css?v=v9").accept(MediaType.ALL))
-                .andExpect(status().isOk())
-                .andExpect(header().string("Cache-Control", "private, max-age=31536000, immutable"));
-        // The page asks for it that way.
+        for (String file : new String[] {"/brand.css?v=v9", "/favicon.svg?v=v9"}) {
+            mvc.perform(get(file).accept(MediaType.ALL))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Cache-Control", "private, max-age=31536000, immutable"));
+        }
+        // The page asks for them that way.
         mvc.perform(get("/index.html").accept(MediaType.TEXT_HTML))
-                .andExpect(content().string(Matchers.containsString("/brand.css?v=")));
-        for (String kept : new String[] {"/brand.css", "/brand.css?v=", "/api/session", "/api/designs?v=v9"}) {
+                .andExpect(content().string(Matchers.containsString("/brand.css?v=")))
+                .andExpect(content().string(Matchers.containsString("/favicon.svg?v=")));
+        for (String kept : new String[] {"/brand.css", "/brand.css?v=", "/favicon.svg", "/api/session", "/api/designs?v=v9"}) {
             mvc.perform(get(kept).accept(MediaType.ALL))
                     .andExpect(status().isOk())
                     .andExpect(header().string("Cache-Control", Matchers.containsString("no-store")));
