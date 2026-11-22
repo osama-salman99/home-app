@@ -81,6 +81,30 @@ export async function fetchPlace(): Promise<Place | null> {
   }
 }
 
+/** Everything the planner needs to open, in one answer (the server's StartController). */
+export interface StartAnswer {
+  authenticated: boolean;
+  /** Only for the owner's planner. */
+  place?: Place;
+  designs: DesignMeta[];
+  defaultId: string;
+  /** The default design itself, only for the owner (a signed-out visitor always opens Empty). */
+  design?: DesignMeta & { data: DesignPayload | null };
+}
+
+export const fetchStart = () => req<StartAnswer>('/api/start');
+
+/**
+ * The opening's answer. index.html asks for it at the very top of its head, before the scripts have loaded,
+ * and leaves the promise in window.__boot; this takes it (once) and asks again if that early ask failed.
+ */
+export function startAnswer(): Promise<StartAnswer> {
+  const w = window as unknown as { __boot?: Promise<StartAnswer> };
+  const early = w.__boot;
+  w.__boot = undefined;
+  return early ? early.catch(() => fetchStart()) : fetchStart();
+}
+
 export const listDesigns = () =>
   req<{ designs: DesignMeta[]; defaultId: string }>('/api/designs');
 

@@ -60,6 +60,7 @@ class EndpointDeclarationsTest {
                 Map.entry("GET /api/designs", "public"),
                 Map.entry("GET /api/designs/{id}", "public"),
                 Map.entry("GET /api/session", "public"),
+                Map.entry("GET /api/start", "public"),
                 Map.entry("GET /sign-in", "public"),
                 Map.entry("GET /api/place", "public"),
                 Map.entry("GET /api/place/aerial.jpg", "public"),
