@@ -19,8 +19,46 @@ function dracoDecoder(): Plugin {
   };
 }
 
+// The 3D view's files (its own code and three.js), listed in the page as low-priority module preloads: the phone
+// fetches them while the app opens, behind the page's own files, but runs them only when the view is built
+// after the opening (ui/View3D.tsx). Without this they were fetched and run at start-up, during the opening.
+function preloadScene(): Plugin {
+  return {
+    name: 'preload-scene',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        const bundle = ctx.bundle ?? {};
+        const scene = Object.values(bundle).find(
+          (c) => c.type === 'chunk' && /[\\/]three[\\/]Scene\.tsx$/.test(c.facadeModuleId ?? ''),
+        );
+        if (!scene || scene.type !== 'chunk') throw new Error('preload-scene: no Scene chunk in the build');
+        const files: string[] = [];
+        const add = (name: string) => {
+          if (files.includes(name)) return;
+          files.push(name);
+          const c = bundle[name];
+          if (c && c.type === 'chunk') c.imports.forEach(add);
+        };
+        add(scene.fileName);
+        return files
+          .filter((f) => !html.includes(`/${f}"`))
+          .map((f) => ({
+            tag: 'link',
+            attrs: { rel: 'modulepreload', crossorigin: true, fetchpriority: 'low', href: `/${f}` },
+            injectTo: 'head' as const,
+          }));
+      },
+    },
+  };
+}
+
+const THREE_REVISION = JSON.parse(readFileSync('node_modules/three/package.json', 'utf8')).version.split('.')[1];
+
 export default defineConfig({
-  plugins: [react(), dracoDecoder()],
+  plugins: [react(), dracoDecoder(), preloadScene()],
+  define: { __THREE_REVISION__: JSON.stringify(THREE_REVISION) },
   server: {
     proxy: {
       '/api': 'http://127.0.0.1:8230',

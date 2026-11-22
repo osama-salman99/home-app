@@ -6,6 +6,7 @@ import { useDesignsStore } from './state/designsStore';
 import { rememberView } from './state/viewPrefs';
 import { useMeasureStore } from './state/measureStore';
 import { startFirstFrame } from './lib/firstFrame';
+import { startModelDownloads } from './lib/shownModels';
 import './styles.css';
 
 // Test hook: expose the stores on window when the URL carries ?test so the headless verification
@@ -30,6 +31,8 @@ rememberView();
 void useDesignsStore.getState().init();
 // The room's picture from last time goes up as soon as the design is known (and lets the opening go).
 startFirstFrame();
+// The furniture models (and their decoder) download from the moment the design is known.
+startModelDownloads();
 
 // iOS Safari only applies :active (the pressed look) once some touch listener exists.
 document.addEventListener('touchstart', function () {}, { passive: true });
