@@ -12,6 +12,8 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -45,5 +47,18 @@ class BundleTest {
             seen++;
         }
         assertThat(seen).as("hashed files the page loads").isGreaterThanOrEqualTo(2);
+    }
+
+    @Test
+    void theModelsDecoderIsServedHereAndKeptForAYear() throws Exception {
+        Resource[] files = new PathMatchingResourcePatternResolver().getResources("classpath:/static/draco/r*/*");
+        assertThat(files).as("the decoder files in the build").hasSize(2);
+        for (Resource f : files) {
+            String dir = f.getURL().toString().replaceAll(".*/static/draco/", "");
+            mvc.perform(get("/draco/" + dir))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Cache-Control", containsString("max-age=31536000")))
+                    .andExpect(header().string("Cache-Control", containsString("immutable")));
+        }
     }
 }

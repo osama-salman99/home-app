@@ -19,5 +19,9 @@ class Bundle implements WebMvcConfigurer {
         registry.addResourceHandler("/assets/**")
                 .addResourceLocations("classpath:/static/assets/")
                 .setCacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable());
+        // The models' Draco decoder, in a folder named after the three.js release it came with (/draco/r187/).
+        registry.addResourceHandler("/draco/**")
+                .addResourceLocations("classpath:/static/draco/")
+                .setCacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable());
     }
 }

@@ -1,8 +1,26 @@
-import { defineConfig } from 'vite';
+import { readFileSync } from 'node:fs';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
+// The Draco decoder the furniture models need, copied from three.js into the build under a folder named after the
+// three.js release (/draco/r187/), so the server can let the phone keep it for a year and a library update brings
+// a new address. It used to be fetched from Google's servers on first use.
+function dracoDecoder(): Plugin {
+  const dir = 'node_modules/three/examples/jsm/libs/draco/gltf';
+  const rev = JSON.parse(readFileSync('node_modules/three/package.json', 'utf8')).version.split('.')[1];
+  return {
+    name: 'draco-decoder',
+    apply: 'build',
+    generateBundle() {
+      for (const f of ['draco_wasm_wrapper.js', 'draco_decoder.wasm']) {
+        this.emitFile({ type: 'asset', fileName: `draco/r${rev}/${f}`, source: readFileSync(`${dir}/${f}`) });
+      }
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), dracoDecoder()],
   server: {
     proxy: {
       '/api': 'http://127.0.0.1:8230',

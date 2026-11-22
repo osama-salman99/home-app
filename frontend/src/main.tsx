@@ -24,6 +24,10 @@ if (typeof window !== 'undefined' && window.location.search.includes('test')) {
 // Opens the way it was left on this device: Plan or 3D, and every layer switch.
 rememberView();
 
+// Work out whether we're signed in, then open the default design (Empty when we aren't). Started before the first
+// render, so the design (and its models' downloads) arrive as soon as the start answer does.
+void useDesignsStore.getState().init();
+
 // iOS Safari only applies :active (the pressed look) once some touch listener exists.
 document.addEventListener('touchstart', function () {}, { passive: true });
 

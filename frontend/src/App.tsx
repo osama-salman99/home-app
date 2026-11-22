@@ -10,7 +10,6 @@ import { CanvasErrorBoundary } from './ui/CanvasErrorBoundary';
 import { MobileApp } from './ui/MobileApp';
 import { DesignsPanel } from './ui/DesignsPanel';
 import { useIsPhone } from './ui/useIsPhone';
-import { useDesignsStore } from './state/designsStore';
 import { useLayoutStore } from './state/layoutStore';
 
 // The catalog panel starts collapsed: the room is what you came to look at, and the library is only
@@ -37,11 +36,6 @@ export function App() {
       /* not worth surfacing — the panel still works, it just won't be remembered */
     }
   }, [libraryOpen]);
-
-  // Work out whether we're signed in, then open the default design (Empty when we aren't).
-  useEffect(() => {
-    useDesignsStore.getState().init();
-  }, []);
 
   // Global shortcuts: ⌘Z / Ctrl+Z to undo (redo with ⇧ or Ctrl+Y), Backspace or Delete to remove the
   // selected piece. All ignored while typing in a field, so Backspace still deletes characters in the
