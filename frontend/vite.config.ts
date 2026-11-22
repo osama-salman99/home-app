@@ -36,10 +36,14 @@ export default defineConfig({
         main: './index.html',
       },
       output: {
-        // The libraries (three.js, React, drei) in a file of their own: they change only when a library is
-        // updated, so after a release the phone keeps that 1.3 MB and fetches only the planner's own code.
+        // The libraries in two files of their own: they change only when a library is updated, so after a release
+        // the phone keeps them and fetches only the planner's own code. React and the stores are needed for the
+        // first frame; three.js and the 3D helpers (1.1 MB) only for the 3D view, which is built after the opening.
         codeSplitting: {
-          groups: [{ name: 'vendor', test: /node_modules/ }],
+          groups: [
+            { name: 'vendor', test: /node_modules[\\/](react|react-dom|scheduler|zustand)[\\/]/, priority: 2 },
+            { name: 'vendor-3d', test: /node_modules/, priority: 1 },
+          ],
         },
       },
     },

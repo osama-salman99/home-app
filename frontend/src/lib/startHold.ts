@@ -1,12 +1,13 @@
 import { useDesignsStore } from '../state/designsStore';
 
 // Opening from the home screen (the fleet's shared osmosis-start.js): the page's parts settle into
-// place once the page is ready. The 3D room is drawn by WebGL, which the script cannot see, so it
-// would spring in an empty viewport and the room would pop in a moment later. The page holds the
-// opening until the room has been drawn with its design (the script gives up waiting after 1.8 s).
-let drawn: () => void = () => {};
-const sceneDrawn = new Promise<void>((resolve) => {
-  drawn = resolve;
+// place once the page is ready. The page holds the opening until its design is known and the room's
+// first picture is on screen: the last picture of this view kept on this device (lib/firstFrame.ts),
+// or none on a first visit. The 3D view itself is built only after the opening (ui/View3D.tsx), so the
+// opening no longer waits for WebGL; the script gives up waiting after 1.8 s whatever happens.
+let shown: () => void = () => {};
+const firstFrame = new Promise<void>((resolve) => {
+  shown = resolve;
 });
 
 const designReady = new Promise<void>((resolve) => {
@@ -22,9 +23,11 @@ const designReady = new Promise<void>((resolve) => {
 const twoFrames = () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 
 (window as unknown as { osmosisStartHold?: Promise<unknown> }).osmosisStartHold =
-  Promise.all([sceneDrawn, designReady]).then(twoFrames);
+  Promise.all([firstFrame, designReady]).then(twoFrames).then(() => {
+    performance.mark?.('home:ready');
+  });
 
-/** Called once the scene's contents have mounted. */
-export function markSceneDrawn() {
-  drawn();
+/** Called once the room's first picture is on screen, or it is known there is none. */
+export function markFirstFrame() {
+  shown();
 }

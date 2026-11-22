@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Scene } from './three/Scene';
 import { TopBar } from './ui/TopBar';
 import { LibraryPanel } from './ui/LibraryPanel';
 import { RightPanel } from './ui/RightPanel';
 import { WalkPad } from './ui/WalkPad';
 import { SensorTimeline } from './ui/SensorTimeline';
 import { SelectionLock } from './ui/SelectionLock';
-import { CanvasErrorBoundary } from './ui/CanvasErrorBoundary';
+import { View3D } from './ui/View3D';
 import { MobileApp } from './ui/MobileApp';
 import { DesignsPanel } from './ui/DesignsPanel';
 import { useIsPhone } from './ui/useIsPhone';
@@ -28,6 +27,7 @@ function readLibraryOpen(): boolean {
 export function App() {
   const isPhone = useIsPhone();
   const [libraryOpen, setLibraryOpen] = useState(readLibraryOpen);
+  const viewMode = useLayoutStore((s) => s.viewMode);
 
   useEffect(() => {
     try {
@@ -88,10 +88,8 @@ export function App() {
           <path d={libraryOpen ? 'M8 8 4 12l4 4' : 'M4 8l4 4-4 4'} />
         </svg>
       </button>
-      <div className="viewport">
-        <CanvasErrorBoundary>
-          <Scene />
-        </CanvasErrorBoundary>
+      <div className="viewport" data-view={viewMode}>
+        <View3D />
         <WalkPad />
         <SelectionLock />
         <SensorTimeline />

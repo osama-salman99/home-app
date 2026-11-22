@@ -5,6 +5,7 @@ import { useLayoutStore } from './state/layoutStore';
 import { useDesignsStore } from './state/designsStore';
 import { rememberView } from './state/viewPrefs';
 import { useMeasureStore } from './state/measureStore';
+import { startFirstFrame } from './lib/firstFrame';
 import './styles.css';
 
 // Test hook: expose the stores on window when the URL carries ?test so the headless verification
@@ -27,6 +28,8 @@ rememberView();
 // Work out whether we're signed in, then open the default design (Empty when we aren't). Started before the first
 // render, so the design (and its models' downloads) arrive as soon as the start answer does.
 void useDesignsStore.getState().init();
+// The room's picture from last time goes up as soon as the design is known (and lets the opening go).
+startFirstFrame();
 
 // iOS Safari only applies :active (the pressed look) once some touch listener exists.
 document.addEventListener('touchstart', function () {}, { passive: true });

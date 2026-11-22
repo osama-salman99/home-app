@@ -1,4 +1,5 @@
 import { Component, Fragment, type ReactNode } from 'react';
+import { frameLive } from '../lib/firstFrame';
 
 interface State {
   failed: boolean;
@@ -18,6 +19,8 @@ export class CanvasErrorBoundary extends Component<{ children: ReactNode; phone?
 
   componentDidCatch(error: unknown) {
     console.error('3D view failed:', error);
+    // The last visit's picture must not sit over the message.
+    frameLive();
   }
 
   private retry = () => this.setState((s) => ({ failed: false, attempt: s.attempt + 1 }));
