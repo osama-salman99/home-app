@@ -109,9 +109,11 @@ export function DesignsPanel() {
                   className="designs-rename"
                   value={draft}
                   autoFocus
+                  enterKeyHint="done"
                   onChange={(e) => setDraft(e.target.value)}
                   onBlur={commit}
                   onKeyDown={(e) => {
+                    if (e.nativeEvent.isComposing) return;
                     if (e.key === 'Enter') commit();
                     if (e.key === 'Escape') setEditingId(null);
                   }}
