@@ -5,6 +5,7 @@ import { RightPanel } from './ui/RightPanel';
 import { WalkPad } from './ui/WalkPad';
 import { SensorTimeline } from './ui/SensorTimeline';
 import { SelectionLock } from './ui/SelectionLock';
+import { PieceChip } from './ui/PieceChip';
 import { View3D } from './ui/View3D';
 import { MobileApp } from './ui/MobileApp';
 import { DesignsPanel } from './ui/DesignsPanel';
@@ -92,6 +93,7 @@ export function App() {
         <View3D />
         <WalkPad />
         <SelectionLock />
+        <PieceChip peekOnly />
         <SensorTimeline />
       </div>
       <div className="rightcol">
