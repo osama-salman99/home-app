@@ -18,11 +18,14 @@ function pinned(): number | null {
 
 const pin = pinned();
 
-export const useSunClock = create<{ now: number; forceDaylight: boolean; setForceDaylight: (v: boolean) => void }>(
+/** Which light the flat is shown in: as it is outside right now, or always day, or always night. */
+export type LightMode = 'now' | 'day' | 'night';
+
+export const useSunClock = create<{ now: number; lightMode: LightMode; setLightMode: (v: LightMode) => void }>(
   (set) => ({
     now: pin ?? Date.now(),
-    forceDaylight: false,
-    setForceDaylight: (v) => set({ forceDaylight: v }),
+    lightMode: 'now',
+    setLightMode: (v) => set({ lightMode: v }),
   }),
 );
 
@@ -50,20 +53,25 @@ export function useLightLevel(): { level: number; brightest: number } {
 }
 
 // The sun the scene is lit by. `day` runs from 0 (night: the sun 6° or more below the horizon, the
-// end of civil twilight) to 1 (the sun 4° up), so dusk fades instead of switching. "Force daylight"
-// swaps a sun that is not fully up for today's 13:00 sun, roughly solar noon here in either season.
+// end of civil twilight) to 1 (the sun 4° up), so dusk fades instead of switching. "Day" swaps a sun
+// that is not fully up for today's 13:00 sun, roughly solar noon here in either season; "Night" swaps
+// a sun that is not fully down for the sun at 01:00, roughly solar midnight, 14° or more below even in June.
 export function useSceneSun(): SunPosition & { now: number; day: number; forced: boolean } {
   const solar = useSolar();
-  const force = useSunClock((s) => s.forceDaylight);
+  const mode = useSunClock((s) => s.lightMode);
   return useMemo(() => {
     let pos: SunPosition = solar;
     let forced = false;
-    if (force && solar.elevationDeg < 4) {
+    if (mode === 'day' && solar.elevationDeg < 4) {
       const noon = new Date(solar.now);
       noon.setHours(13, 0, 0, 0);
       pos = sunPosition(noon);
       forced = true;
+    } else if (mode === 'night' && solar.elevationDeg > -6) {
+      const midnight = new Date(solar.now);
+      midnight.setHours(1, 0, 0, 0);
+      pos = sunPosition(midnight);
     }
     return { ...pos, now: solar.now, day: smooth(-6, 4, pos.elevationDeg), forced };
-  }, [solar, force]);
+  }, [solar, mode]);
 }

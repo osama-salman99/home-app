@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { PhoneSheet } from './PhoneSheet';
-import { useDisplayOptions, liveHint, type DisplayIcon, type DisplayRow } from './displayOptions';
+import { useDisplayOptions, liveHint, type DisplayChoice, type DisplayIcon, type DisplayRow } from './displayOptions';
 
 /** One stroke family for the tiles: 24-unit box, 1.7 strokes, round ends. */
 const ICONS: Record<DisplayIcon, ReactNode> = {
@@ -50,6 +50,13 @@ const ICONS: Record<DisplayIcon, ReactNode> = {
       <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" />
     </>
   ),
+  now: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </>
+  ),
+  night: <path d="M19.5 14.6A8 8 0 1 1 9.4 4.5a6.4 6.4 0 0 0 10.1 10.1z" />,
   snap: <path d="M4 4h16v16H4zM9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16" />,
   pad: <path d="M12 4l3 3H9zM12 20l3-3H9zM4 12l3-3v6zM20 12l-3-3v6z" />,
 };
@@ -59,6 +66,28 @@ export function TileIcon({ name }: { name: DisplayIcon }) {
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {ICONS[name]}
     </svg>
+  );
+}
+
+/** Settings that exclude each other (the light: now, day or night) as one bar of segments, the chosen one lit. */
+export function Segments({ choice, small }: { choice: DisplayChoice; small?: boolean }) {
+  return (
+    <div className={small ? 'seg seg-small' : 'seg'} role="radiogroup" aria-label={choice.label}>
+      {choice.options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={choice.value === o.value}
+          className={choice.value === o.value ? 'seg-opt on' : 'seg-opt'}
+          title={o.hint}
+          onClick={() => choice.set(o.value)}
+        >
+          <TileIcon name={o.icon} />
+          <span>{o.label}</span>
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -89,6 +118,7 @@ function Tile({ row, warn }: { row: DisplayRow; warn?: boolean }) {
 export function LayersSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { groups, editing, sensorStatus } = useDisplayOptions();
   const rows = [...groups.flatMap((g) => g.rows), editing];
+  const choices = groups.flatMap((g) => (g.choice ? [g.choice] : []));
   const live = groups.find((g) => g.group === 'Live');
   // A problem appears only while it applies: the live tiles are on but Home Control can't be reached.
   const liveDown = !!live && sensorStatus === 'unreachable' && live.rows.some((r) => r.on);
@@ -101,6 +131,9 @@ export function LayersSheet({ open, onClose }: { open: boolean; onClose: () => v
           {liveHint(sensorStatus)}
         </p>
       )}
+      {choices.map((c) => (
+        <Segments key={c.key} choice={c} />
+      ))}
       <div className="l-grid">
         {rows.map((r) => (
           <Tile key={r.key} row={r} warn={liveDown && (r.key === 'person' || r.key === 'sight') && r.on} />

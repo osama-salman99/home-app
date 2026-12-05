@@ -1,6 +1,6 @@
 import { useLayoutStore } from './layoutStore';
 import { useSensorStore } from './sensorStore';
-import { useSunClock } from './sunClock';
+import { useSunClock, type LightMode } from './sunClock';
 import { useDesignsStore } from './designsStore';
 import type { ViewMode } from '../lib/types';
 
@@ -22,6 +22,8 @@ interface Prefs {
   hideWalls?: boolean;
   showCeiling?: boolean;
   gridSnap?: boolean;
+  lightMode?: LightMode;
+  /** Before the light had three settings: true meant what is now 'day'. */
   forceDaylight?: boolean;
   showPerson?: boolean;
   showSight?: boolean;
@@ -50,7 +52,7 @@ function write(p: Prefs) {
 function current(): Prefs {
   const l = useLayoutStore.getState();
   const s = useSensorStore.getState();
-  const p: Prefs = { forceDaylight: useSunClock.getState().forceDaylight, showPerson: s.showPerson, showSight: s.showSight };
+  const p: Prefs = { lightMode: useSunClock.getState().lightMode, showPerson: s.showPerson, showSight: s.showSight };
   // Only the two views every screen has; walking and flying start fresh.
   if (l.viewMode === 'plan' || l.viewMode === 'orbit') p.viewMode = l.viewMode;
   for (const k of LAYER_KEYS) p[k] = l[k];
@@ -69,7 +71,8 @@ export function rememberView() {
   if (saved.viewMode === 'plan' || saved.viewMode === 'orbit') layout.viewMode = saved.viewMode;
   for (const k of LAYER_KEYS) if (typeof saved[k] === 'boolean') layout[k] = saved[k];
   if (Object.keys(layout).length) useLayoutStore.setState(layout);
-  if (typeof saved.forceDaylight === 'boolean') useSunClock.getState().setForceDaylight(saved.forceDaylight);
+  const mode = saved.lightMode ?? (saved.forceDaylight ? 'day' : undefined);
+  if (mode === 'now' || mode === 'day' || mode === 'night') useSunClock.getState().setLightMode(mode);
 
   // The live views are offered only to a signed-in visitor, so they come back once the sign-in is known.
   let liveRestored = !(saved.showPerson || saved.showSight);
