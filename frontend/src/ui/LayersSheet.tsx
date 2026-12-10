@@ -120,7 +120,7 @@ export function LayersSheet({ open, onClose }: { open: boolean; onClose: () => v
   const rows = [...groups.flatMap((g) => g.rows), editing];
   const choices = groups.flatMap((g) => (g.choice ? [g.choice] : []));
   const live = groups.find((g) => g.group === 'Live');
-  // A problem appears only while it applies: the live tiles are on but Home Control can't be reached.
+  // A problem appears only while it applies: the live tiles are on but the lights service can't be reached.
   const liveDown = !!live && sensorStatus === 'unreachable' && live.rows.some((r) => r.on);
 
   return (

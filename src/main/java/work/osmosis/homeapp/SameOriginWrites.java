@@ -12,12 +12,11 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Only this site's own page may save, rename or delete a design. The login cookie covers every
- * *.example.test site and the design API carries no CSRF token, so without this a page on any
+ * site under the same domain and the design API carries no CSRF token, so without this a page on any
  * sibling site could change or delete designs from the visitor's browser. Browsers mark the page's
  * own fetches Sec-Fetch-Site: same-origin. An older browser that leaves that header out still names
  * the page it came from in Origin, so a foreign Origin is refused too; tools that send neither header
- * still pass. Same rule as
- * vps-health's sameOriginOnly, session-controller's do_POST and media-app's SameOriginWrites.
+ * still pass.
  */
 @Component
 public class SameOriginWrites extends OncePerRequestFilter {

@@ -1,0 +1,41 @@
+[
+  {
+    "articleNo": "S-0001",
+    "name": "LINDA",
+    "typeName": "Three-seat sofa",
+    "category": "Sofas",
+    "dims": { "w": 214, "d": 92, "h": 82 },
+    "priceEUR": 499,
+    "imageUrl": "",
+    "productUrl": "",
+    "colorHex": "#7d8a95",
+    "material": "fabric",
+    "archetype": "sofa"
+  },
+  {
+    "articleNo": "S-0002",
+    "name": "OSKAR",
+    "typeName": "Dining table",
+    "category": "Tables",
+    "dims": { "w": 140, "d": 80, "h": 75 },
+    "priceEUR": 189,
+    "imageUrl": "",
+    "productUrl": "",
+    "colorHex": "#b08a5e",
+    "material": "wood",
+    "archetype": "diningTable"
+  },
+  {
+    "articleNo": "S-0003",
+    "name": "MIRA",
+    "typeName": "Bookcase",
+    "category": "Shelving",
+    "dims": { "w": 80, "d": 30, "h": 200 },
+    "priceEUR": 79,
+    "imageUrl": "",
+    "productUrl": "",
+    "colorHex": "#efece6",
+    "material": "painted",
+    "archetype": "bookshelf"
+  }
+]

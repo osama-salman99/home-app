@@ -4,7 +4,7 @@ import { useLayoutStore } from './layoutStore';
 import { sunPosition, type SunPosition } from '../lib/sun';
 
 // The scene's clock. It follows real time, ticking once a minute (the sun moves ~0.25° a minute,
-// so nothing finer shows). `?at=2026-12-21T15:30` freezes it at another moment, local time, to
+// so nothing finer shows). `?at=YYYY-MM-DDTHH:MM` freezes it at another moment, local time, to
 // check how the flat looks then.
 function pinned(): number | null {
   try {

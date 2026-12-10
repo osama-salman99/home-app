@@ -1,6 +1,6 @@
 #!/bin/sh
 # Installs the frontend's packages for the Gradle build (npmInstall). Plain `npm ci`, unless
-# NODE_MODULES_CACHE names a folder (the VPS build runner sets it): then each finished install is
+# NODE_MODULES_CACHE names a folder (a build runner can set it): then each finished install is
 # kept there under a key of package-lock.json, the Node version and the CPU, and a later build with
 # the same key copies it back as hard links (well under a second) instead of running npm ci (~3 s).
 # The kept copy is made from a clean `npm ci`, so the result is the same either way.

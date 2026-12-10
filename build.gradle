@@ -42,13 +42,13 @@ dependencies {
 tasks.named('test') {
     useJUnitPlatform()
     // A privilege lookup that runs out of time means no privileges. Production allows 1.5 s; on a busy
-    // build server that once ran out and failed GuestAccessTest for no real reason.
+    // busy build server that ran out and failed GuestAccessTest for no real reason.
     systemProperty 'osmosis.auth.lookup-timeout', '10s'
 }
 
 // The 3D frontend (React + Vite + three.js) lives in frontend/ and is built with npm, by its own
 // Gradle project (frontend/build.gradle). Wiring it into the build means `./gradlew clean build`
-// alone produces a complete jar, same one-command convention as every other service in the fleet.
+// alone produces a complete jar.
 
 // Spring Boot only serves classpath:/static/**, so the built frontend has to land under a
 // "static" folder in the resources output — not just merged into the resources root.

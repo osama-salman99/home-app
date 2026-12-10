@@ -64,6 +64,12 @@ class EndpointDeclarationsTest {
                 Map.entry("GET /sign-in", "public"),
                 Map.entry("GET /api/place", "public"),
                 Map.entry("GET /api/place/aerial.jpg", "public"),
+                // The flat this planner draws, which every visitor walks around in.
+                Map.entry("GET /api/site.js", "public"),
+                // The flat's own data: its address, apartment file and aerial photo.
+                Map.entry("PUT /api/place", "home:edit"),
+                Map.entry("PUT /api/site/apartment", "home:edit"),
+                Map.entry("PUT /api/site/aerial", "home:edit"),
                 // Every change to a design.
                 Map.entry("POST /api/designs", "home:edit"),
                 Map.entry("PUT /api/designs/{id}", "home:edit"),

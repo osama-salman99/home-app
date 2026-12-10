@@ -1,0 +1,100 @@
+{
+  "width": 5.6,
+  "depth": 8.6,
+  "interior": { "x0": 0.3, "x1": 5.3, "z0": 0.3, "z1": 8.3 },
+  "ceilingHeight": 2.6,
+  "exteriorWall": 0.3,
+  "partition": 0.1,
+  "doorHead": 2.1,
+  "windowHead": 2.3,
+  "windowSill": 0.05,
+  "walls": [
+    { "x1": 0, "z1": 0.15, "x2": 0.8, "z2": 0.15, "t": 0.3 },
+    { "x1": 2.6, "z1": 0.15, "x2": 3.7, "z2": 0.15, "t": 0.3 },
+    { "x1": 5.0, "z1": 0.15, "x2": 5.6, "z2": 0.15, "t": 0.3 },
+    { "x1": 0.15, "z1": 0, "x2": 0.15, "z2": 8.6, "t": 0.3 },
+    { "x1": 5.45, "z1": 0, "x2": 5.45, "z2": 8.6, "t": 0.3 },
+    { "x1": 0, "z1": 8.45, "x2": 1.2, "z2": 8.45, "t": 0.3 },
+    { "x1": 2.2, "z1": 8.45, "x2": 5.6, "z2": 8.45, "t": 0.3 },
+    { "x1": 3.25, "z1": 0.15, "x2": 3.25, "z2": 3.0 },
+    { "x1": 3.25, "z1": 3.9, "x2": 3.25, "z2": 6.8 },
+    { "x1": 3.25, "z1": 7.6, "x2": 3.25, "z2": 8.45 },
+    { "x1": 3.25, "z1": 4.25, "x2": 5.45, "z2": 4.25 },
+    { "x1": 4.35, "z1": 7.4, "x2": 4.35, "z2": 8.45 }
+  ],
+  "windows": [
+    { "axis": "x", "at": 0.15, "from": 0.8, "to": 2.6 },
+    { "axis": "x", "at": 0.15, "from": 3.7, "to": 5.0, "sill": 0.9 }
+  ],
+  "doors": [
+    { "axis": "z", "at": 3.25, "from": 3.0, "to": 3.9, "leaf": { "hx": 3.25, "hz": 3.9, "rot": 1.1208 } },
+    { "axis": "z", "at": 3.25, "from": 6.8, "to": 7.6, "leaf": { "hx": 3.25, "hz": 6.8, "rot": -2.0208 } },
+    { "axis": "x", "at": 8.45, "from": 1.2, "to": 2.2, "t": 0.3, "entrance": true, "leaf": { "hx": 2.2, "hz": 8.45, "rot": 2.6416 } }
+  ],
+  "voids": [],
+  "rooms": [
+    { "name": "Living", "color": "#4f9dd9", "tag": "living", "rects": [{ "x1": 0.3, "z1": 0.3, "x2": 3.2, "z2": 5.0 }] },
+    { "name": "Kitchen", "color": "#e3a93f", "tag": "kitchen", "rects": [{ "x1": 0.3, "z1": 5.0, "x2": 3.2, "z2": 8.3 }] },
+    { "name": "Bedroom", "short": "Bed", "color": "#8d7ad6", "tag": "bedroom", "rects": [{ "x1": 3.3, "z1": 0.3, "x2": 5.3, "z2": 4.2 }] },
+    {
+      "name": "Bathroom",
+      "short": "Bath",
+      "color": "#48b39b",
+      "rects": [
+        { "x1": 3.3, "z1": 4.3, "x2": 5.3, "z2": 7.4 },
+        { "x1": 3.3, "z1": 7.4, "x2": 4.3, "z2": 8.3 },
+        { "name": "Shower", "x1": 4.4, "z1": 7.4, "x2": 5.3, "z2": 8.3 }
+      ]
+    }
+  ],
+  "tileFloors": [{ "x1": 3.3, "z1": 4.3, "x2": 5.3, "z2": 8.3 }],
+  "wallLabels": [
+    { "zone": "Living", "wall": "window wall", "carries": "window 180", "x": 1.7, "z": 0.5 },
+    { "zone": "Bedroom", "wall": "window wall", "carries": "window 130", "x": 4.35, "z": 0.5 },
+    { "zone": "Kitchen", "wall": "side wall", "carries": "fitted run 310", "x": 0.5, "z": 6.75 },
+    { "zone": "Kitchen", "wall": "front wall", "carries": "front door 100", "x": 2.7, "z": 8.1 }
+  ],
+  "doorChains": [
+    { "axis": "z", "at": 3.25, "from": 8.3, "to": 0.3, "off": -0.19 },
+    { "axis": "x", "at": 8.3, "from": 0.3, "to": 3.2, "off": 0.3 }
+  ],
+  "fixtures": [
+    { "type": "kitchenRun", "x1": 0.3, "x2": 0.9, "z1": 5.2, "z2": 8.3 },
+    { "type": "shower", "x1": 4.4, "x2": 5.3, "z1": 7.4, "z2": 8.3 },
+    { "type": "basin", "x": 3.9, "z": 4.3, "w": 0.56, "d": 0.5 },
+    { "type": "mirror", "x": 3.9, "y": 1.55, "z": 4.3, "w": 0.56, "h": 0.7 },
+    { "type": "wc", "x": 3.75, "z": 8.3 },
+    { "type": "rollHolder", "x": 3.308, "y": 0.74, "z": 7.95 },
+    { "type": "washer", "x": 4.95, "z": 5.0 },
+    { "type": "radiator", "x": 0.35, "y": 0.4, "z": 3.2, "length": 1.2, "height": 0.5 },
+    { "type": "radiator", "x": 5.25, "y": 0.5, "z": 0.9, "length": 0.4, "height": 0.7, "facing": -1 },
+    { "type": "ceilingLight", "x": 4.3, "z": 6.0 }
+  ],
+  "lights": [
+    { "kind": "globeBar", "x": 2.0, "z": 6.7, "drop": 0.5, "pitch": 0.3, "globe": 0.08, "bulbs": ["Kitchen 1", "Kitchen 2", "Kitchen 3"] },
+    {
+      "kind": "cageCluster",
+      "x": 1.75,
+      "z": 2.5,
+      "plate": 0.2,
+      "cages": [
+        { "dx": -0.09, "drop": 0.36, "r": 0.18, "bulb": "Living room 1" },
+        { "dx": 0.16, "drop": 0.62, "r": 0.13, "bulb": "Living room 2" }
+      ]
+    },
+    { "kind": "bareBulb", "x": 4.3, "z": 2.25, "drop": 0.55, "cup": 0.05, "bulb": "Bedroom 1" }
+  ],
+  "areas": [
+    { "name": "living", "x0": 0.3, "x1": 3.25, "z0": 0.3, "z1": 5.0 },
+    { "name": "bedroom", "x0": 3.25, "x1": 5.3, "z0": 0.3, "z1": 4.25 },
+    { "name": "kitchen", "x0": 0.3, "x1": 3.25, "z0": 5.0, "z1": 8.3 }
+  ],
+  "areaGaps": [{ "x0": 2.65, "x1": 3.85, "z0": 3.0, "z1": 3.9 }],
+  "site": { "lat": 52.0, "lng": 5.0, "facingDeg": 180, "floorHeight": 9 },
+  "buildings": [
+    { "pts": [[-60, 30], [-20, 30], [-20, 44], [-60, 44]], "h": 15 },
+    { "pts": [[10, 34], [55, 34], [55, 48], [10, 48]], "h": 12 },
+    { "pts": [[-55, -50], [-15, -50], [-15, -36], [-55, -36]], "h": 18 },
+    { "pts": [[15, -52], [60, -52], [60, -38], [15, -38]], "h": 15 }
+  ]
+}

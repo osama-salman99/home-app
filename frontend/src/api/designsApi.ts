@@ -139,6 +139,5 @@ export const setDefaultDesign = (id: string) =>
     body: JSON.stringify({ id }),
   });
 
-/** Where to send someone who wants to sign in, coming back to exactly this page. */
-export const signInUrl = () =>
-  `https://auth.example.test/?next=${encodeURIComponent(window.location.href)}`;
+/** Where to send someone who wants to sign in: the server sends them on to the site's sign-in, and back here after. */
+export const signInUrl = () => '/sign-in';
