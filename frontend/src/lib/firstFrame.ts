@@ -24,7 +24,8 @@ export const useFirstFrame = create<{ src: string | null; phase: FramePhase }>((
 export function frameKey(): string {
   const d = useDesignsStore.getState();
   const l = useLayoutStore.getState();
-  return [d.currentId, l.viewMode, `${window.innerWidth}x${window.innerHeight}`, d.authenticated ? 1 : 0].join('|');
+  // 'n' = north-up: pictures kept before the view turned (2026-12-11) no longer match.
+  return ['n', d.currentId, l.viewMode, `${window.innerWidth}x${window.innerHeight}`, d.authenticated ? 1 : 0].join('|');
 }
 
 function read(key: string): string | null {
