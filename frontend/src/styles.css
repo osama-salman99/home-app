@@ -1912,6 +1912,18 @@ input[type='range']::-moz-range-thumb {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+/* On a tablet (a touch screen too big for the phone layout) the shared version badge is a small tab 5px off the
+   bottom-left corner, 20px tall, and its top edge ran 5px into the lock's corner, so a tap there could open the
+   badge instead. There the whole bottom line sits 14px higher, clear of the tab; with a mouse it stays at 20px. */
+@media (pointer: coarse) {
+  .select-lock:not(.mobile-app *),
+  .viewport > .m-selected:not(.mobile-app *) {
+    bottom: calc(34px + env(safe-area-inset-bottom));
+  }
+  .walkpad:not(.mobile-app *) {
+    bottom: 34px;
+  }
+}
 /* Tapped while locked: the same chip, read-only, on a quiet rim instead of the selection's accent. */
 .m-selected.peek {
   border-color: var(--border);
