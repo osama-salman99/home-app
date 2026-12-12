@@ -75,7 +75,8 @@ class SiteTest {
 
         mvc.perform(put("/api/site/apartment").cookie(owner()).contentType(MediaType.APPLICATION_JSON).content(flat))
                 .andExpect(status().isNoContent());
-        MockHttpServletResponse after = mvc.perform(get("/api/site.js").header("If-None-Match", tag))
+        mvc.perform(get("/api/site.js").header("If-None-Match", tag)).andExpect(status().isOk());
+        MockHttpServletResponse after = mvc.perform(get("/api/site-full.js").cookie(owner()))
                 .andExpect(status().isOk())
                 .andReturn().getResponse();
         assertThat((String) JsonPath.read(siteJson(after), "$.apartment.name")).isEqualTo("Test flat");

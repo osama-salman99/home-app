@@ -1,5 +1,6 @@
 package work.osmosis.homeapp;
 
+import eu.osmosis.auth.core.Privileges;
 import eu.osmosis.auth.core.PublicEndpoint;
 import eu.osmosis.auth.core.RequiresPrivilege;
 import java.io.IOException;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * The flat this planner draws, and the addresses of the services the page talks to, handed to the page as a
@@ -30,8 +32,11 @@ import tools.jackson.databind.ObjectMapper;
  * sample flat until one is stored), the lights service's address ({@code HOME_CONTROL_URL}, empty for none) and
  * the product catalogue's ({@code PRODUCTS_URL}).
  *
- * <p>The apartment file is public, like the planner itself: it is the room every visitor walks around in. Where
- * the flat is (its address and aerial photo) stays behind {@code home:view} in {@link PlaceController}.
+ * <p>The rooms are public, like the planner itself: they are what every visitor walks around in. What says where
+ * the flat is stays with {@code home:view}: {@code /api/site.js} gives everyone the same neutral copy (no name,
+ * the position rounded to a tenth of a degree, the facing to the nearest 45 degrees, a round floor height and no
+ * neighbouring buildings), which a shared cache may keep, and {@code /api/site-full.js}, never cached, adds the
+ * real values on top for a visitor allowed to see them. The address and aerial photo are in {@link PlaceController}.
  */
 @RestController
 public class SiteController {
@@ -53,23 +58,64 @@ public class SiteController {
     }
 
     /**
-     * The script the page loads first. Asked for on every opening, so it is revalidated each time and answered
-     * with a 304 while nothing has changed.
+     * The script the page loads first, the same for every visitor: the flat without what says where it is. Asked
+     * for on every opening, so it is revalidated each time and answered with a 304 while nothing has changed.
      */
     @GetMapping(value = "/api/site.js", produces = "text/javascript")
     @PublicEndpoint
     public ResponseEntity<String> site(@RequestHeader(value = "If-None-Match", required = false) String seen)
             throws IOException {
-        Map<String, Object> site = new LinkedHashMap<>();
-        site.put("apartment", json.readTree(apartment()));
-        site.put("homeControl", homeControl);
-        site.put("products", products);
-        String body = "window.homeSite = " + json.writeValueAsString(site) + ";\n";
+        String body = script(neutral(json.readTree(apartment())));
         String tag = "\"" + sha256(body) + "\"";
         if (tag.equals(seen)) {
             return ResponseEntity.status(HttpStatus.NOT_MODIFIED).eTag(tag).cacheControl(CacheControl.noCache()).build();
         }
         return ResponseEntity.ok().eTag(tag).cacheControl(CacheControl.noCache()).body(body);
+    }
+
+    /**
+     * The real flat, loaded by the page right after {@code /api/site.js} and replacing it, for a visitor holding
+     * {@code home:view}; anyone else gets an empty script and keeps the neutral copy. Checked by hand, like
+     * {@link PlaceController}, so a visitor without the privilege is never sent to the login. Never stored by a
+     * browser or a shared cache, as its answer depends on who asks.
+     */
+    @GetMapping(value = "/api/site-full.js", produces = "text/javascript")
+    @PublicEndpoint
+    public ResponseEntity<String> siteFull() throws IOException {
+        String body = Privileges.has(PlaceController.VIEW)
+                ? script(json.readTree(apartment()))
+                : "// Signed out: the planner uses /api/site.js.\n";
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore().cachePrivate())
+                .varyBy("Cookie")
+                .body(body);
+    }
+
+    private String script(JsonNode apartment) {
+        Map<String, Object> site = new LinkedHashMap<>();
+        site.put("apartment", apartment);
+        site.put("homeControl", homeControl);
+        site.put("products", products);
+        return "window.homeSite = " + json.writeValueAsString(site) + ";\n";
+    }
+
+    /**
+     * The apartment file without what says where the flat is: no name, latitude and longitude to one decimal (the
+     * sun barely moves over ten kilometres), the facing to the nearest 45 degrees, the floor height to the nearest
+     * 5 m, and no neighbouring buildings.
+     */
+    static JsonNode neutral(JsonNode apartment) {
+        if (!(apartment instanceof ObjectNode flat)) return apartment;
+        ObjectNode out = flat.deepCopy();
+        out.remove("name");
+        if (out.has("buildings")) out.putArray("buildings");
+        if (out.get("site") instanceof ObjectNode site) {
+            if (site.has("lat")) site.put("lat", Math.round(site.get("lat").asDouble() * 10) / 10.0);
+            if (site.has("lng")) site.put("lng", Math.round(site.get("lng").asDouble() * 10) / 10.0);
+            if (site.has("facingDeg")) site.put("facingDeg", (int) (Math.round(site.get("facingDeg").asDouble() / 45) * 45 % 360));
+            if (site.has("floorHeight")) site.put("floorHeight", (int) (Math.round(site.get("floorHeight").asDouble() / 5) * 5));
+        }
+        return out;
     }
 
     /** Replaces the apartment file. It must be a JSON object; what it holds is the page's to read. */
