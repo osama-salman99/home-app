@@ -5,6 +5,7 @@ import { cmToM } from '../lib/units';
 import { Bedding } from './Bedding';
 import { OnsevigRug } from './OnsevigRug';
 import { PaxCornerWardrobe } from './PaxWardrobe';
+import { PileRug } from './PileRug';
 import { PedalBin, RobotVacuum } from './EntrancePieces';
 import { PlayStation5 } from './PlayStation5';
 import { TclTv } from './TclTv';
@@ -243,14 +244,8 @@ export function FurnitureMesh({ shape, w: wCm, d: dCm, h: hCm, color, name, mirr
       );
     }
 
-    case 'rug': {
-      return (
-        <mesh position={[0, 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <planeGeometry args={[w, d]} />
-          <meshStandardMaterial color={color} roughness={1} />
-        </mesh>
-      );
-    }
+    case 'rug':
+      return <PileRug w={wCm} d={dCm} h={hCm} color={color} />;
 
     // The one rug that is a specific product rather than an archetype: on a rug the pattern IS the
     // product, and a plain coloured disc says nothing about which one it is.

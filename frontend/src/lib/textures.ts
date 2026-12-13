@@ -325,6 +325,46 @@ export function makeBoardGrain(): THREE.Texture {
   return tex;
 }
 
+/**
+ * Cut pile of a plain rug: tufts in fine rows across the rug, with the soft light and dark bands that brushing leaves.
+ * Light grey, so the rug's own colour multiplies through it; the same sheet serves as bump. Covers 800 × 800 mm.
+ */
+export function makePileTexture(): { color: THREE.Texture; bump: THREE.Texture } {
+  const N = 512;
+  const [c, ctx] = canvas(N);
+  const r = rng(5042);
+  ctx.fillStyle = '#d2d2d2';
+  ctx.fillRect(0, 0, N, N);
+  // Brushed bands, drawn twice so they carry on across the sheet's edge.
+  for (let i = 0; i < 46; i++) {
+    const y = r() * N;
+    const x = r() * N;
+    const len = 90 + r() * 260;
+    const v = r() < 0.5 ? 96 : 255;
+    ctx.fillStyle = `rgba(${v},${v},${v},${0.05 + r() * 0.09})`;
+    const t = 3 + r() * 11;
+    for (const dx of [0, -N]) {
+      ctx.beginPath();
+      ctx.ellipse(x + dx + len / 2, y, len / 2, t, (r() - 0.5) * 0.06, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  // The tufts themselves.
+  for (let i = 0; i < 26000; i++) {
+    const v = 120 + r() * 135;
+    ctx.fillStyle = `rgba(${v | 0},${v | 0},${v | 0},${0.25 + r() * 0.4})`;
+    ctx.fillRect(r() * N, r() * N, 1.5 + r() * 3.5, 1 + r() * 1.2);
+  }
+  const finish = (srgb: boolean) => {
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = 8;
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+  return { color: finish(true), bump: finish(false) };
+}
+
 let cached: {
   oak?: THREE.Texture;
   oakBump?: THREE.Texture;
