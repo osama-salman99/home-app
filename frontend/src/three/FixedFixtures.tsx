@@ -814,8 +814,10 @@ function BathroomMirror({ x, y, z, w, h }: { x: number; y: number; z: number; w:
 /**
  * One panel radiator, every radiator in the flat built from it so they cannot drift apart.
  *
- * The ribs are the point: a plain slab reads as a box on the wall. Rib pitch is fixed at 50 with a 35 margin at each end, so a longer panel
- * simply gets more of them — the same detail at both sizes.
+ * `depth` is wall to front. Its convector panels (a deep one, like the living room's, is three: a type 33, as in
+ * the photos) stand off the wall on dark brackets, open on top so the grey fins show between the white panels.
+ * The front panel carries vertical ribs every 50 with a 35 margin at each end, so a longer radiator simply gets
+ * more of them. A thermostatic valve hangs off the top of the +z end, its pipes running down to the floor.
  *
  * `length` runs along Z (a radiator stands on a wall along Z), `facing` is +1 when the room is on the
  * +X side of the wall and −1 when it is on the −X side; it puts the ribs and the valve on the face
@@ -836,31 +838,81 @@ function PanelRadiator({
 }) {
   const ribs = Math.round((length - 0.1) / 0.05) + 1;
   const ribStart = -((ribs - 1) * 0.05) / 2;
-
+  const panels = depth >= 0.18 ? 3 : depth >= 0.12 ? 2 : 1;
+  const pitch = 0.052; // one panel plus its fins
+  const body = Math.min(depth - 0.02, panels * pitch);
+  const back = -depth / 2; // the wall
+  const bodyBack = depth / 2 - body;
+  const panelT = 0.018;
+  // x of each panel's middle, front panel last; fins sit behind each panel
+  const panelX = Array.from({ length: panels }, (_, i) => bodyBack + (i + 1) * (body / panels) - panelT / 2);
+  const finW = body / panels - panelT;
+  const f = facing;
+  const white = <meshStandardMaterial color="#f4f4f2" roughness={0.5} metalness={0.1} />;
+  const chrome = <meshStandardMaterial color="#c4c6c8" roughness={0.25} metalness={0.85} />;
+  const floorY = -position[1];
+  const endZ = length / 2;
+  const valveY = height / 2 - 0.16;
   return (
     <group position={position}>
-      <mesh castShadow>
-        <boxGeometry args={[depth, height, length]} />
-        <meshStandardMaterial color="#f4f4f2" roughness={0.5} metalness={0.1} />
-      </mesh>
+      {panelX.map((x, i) => (
+        <mesh key={`p${i}`} position={[x * f, 0, 0]} castShadow>
+          <boxGeometry args={[panelT, height, length]} />
+          {white}
+        </mesh>
+      ))}
+      {panelX.map((x, i) => (
+        <mesh key={`f${i}`} position={[(x - panelT / 2 - finW / 2) * f, -0.008, 0]}>
+          <boxGeometry args={[finW, height - 0.03, length - 0.02]} />
+          <meshStandardMaterial color="#7f8283" roughness={0.6} metalness={0.2} />
+        </mesh>
+      ))}
       {Array.from({ length: ribs }, (_, i) => (
-        <mesh key={i} position={[(depth / 2 + 0.002) * facing, 0, ribStart + i * 0.05]}>
-          <boxGeometry args={[0.012, height - 0.04, 0.03]} />
+        <mesh key={i} position={[(depth / 2 + 0.002) * f, 0, ribStart + i * 0.05]}>
+          <boxGeometry args={[0.006, height - 0.04, 0.03]} />
           <meshStandardMaterial color="#eceae6" roughness={0.55} />
         </mesh>
       ))}
-      {/* thermostatic head on the top corner at the +z end, and the two pipes from there down into the floor
-          (that end in the photos) */}
-      <mesh position={[(depth / 2 - 0.03) * facing, height / 2 + 0.035, length / 2 - 0.04]}>
-        <cylinderGeometry args={[0.028, 0.028, 0.07, 14]} />
-        <meshStandardMaterial color="#f6f6f4" roughness={0.4} />
-      </mesh>
-      {[-0.035, 0.035].map((dx, i) => (
-        <mesh key={i} position={[dx * facing, -(position[1] + height / 2) / 2 + 0.02, length / 2 - 0.04]}>
-          <cylinderGeometry args={[0.009, 0.009, position[1] - height / 2 + 0.04, 8]} />
-          <meshStandardMaterial color="#f0f0ee" roughness={0.4} metalness={0.2} />
+      {/* round end caps across the panels at the top of each end */}
+      {[-1, 1].map((s) => (
+        <mesh key={`c${s}`} position={[(bodyBack + body / 2) * f, height / 2 - 0.03, s * (endZ - 0.025)]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.016, 0.016, body + 0.01, 12]} />
+          {white}
         </mesh>
       ))}
+      {/* dark wall brackets in the gap behind */}
+      {[-1, 1].map((s) => (
+        <mesh key={`b${s}`} position={[((back + bodyBack) / 2) * f, 0, s * (length / 2 - 0.2)]}>
+          <boxGeometry args={[bodyBack - back, height * 0.9, 0.03]} />
+          <meshStandardMaterial color="#2c2d2f" roughness={0.7} />
+        </mesh>
+      ))}
+      {/* thermostatic valve off the top of the +z end: a stub out of the end cap, an elbow down, the valve body,
+          the white head pointing out along the wall, and the pipes on to the floor */}
+      <mesh position={[(bodyBack + body * 0.35) * f, height / 2 - 0.03, endZ + 0.02]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.011, 0.011, 0.04, 10]} />
+        {chrome}
+      </mesh>
+      <mesh position={[(bodyBack + body * 0.35) * f, (height / 2 - 0.03 + valveY) / 2, endZ + 0.04]}>
+        <cylinderGeometry args={[0.011, 0.011, height / 2 - 0.03 - valveY, 10]} />
+        {chrome}
+      </mesh>
+      <mesh position={[(bodyBack + body * 0.35) * f, valveY, endZ + 0.04]}>
+        <boxGeometry args={[0.03, 0.04, 0.03]} />
+        {chrome}
+      </mesh>
+      <mesh position={[(bodyBack + body * 0.35) * f, valveY, endZ + 0.1]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.026, 0.024, 0.09, 16]} />
+        {white}
+      </mesh>
+      <mesh position={[(bodyBack + body * 0.35) * f, (valveY + floorY) / 2, endZ + 0.04]}>
+        <cylinderGeometry args={[0.009, 0.009, valveY - floorY, 8]} />
+        <meshStandardMaterial color="#f0f0ee" roughness={0.4} metalness={0.2} />
+      </mesh>
+      <mesh position={[(bodyBack + body * 0.7) * f, (-height / 2 + 0.02 + floorY) / 2, endZ - 0.04]}>
+        <cylinderGeometry args={[0.009, 0.009, -height / 2 + 0.02 - floorY, 8]} />
+        <meshStandardMaterial color="#f0f0ee" roughness={0.4} metalness={0.2} />
+      </mesh>
     </group>
   );
 }

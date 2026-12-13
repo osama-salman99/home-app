@@ -4,6 +4,7 @@ import { Html } from '@react-three/drei';
 import {
   WALLS,
   wallBox,
+  EXTERIOR_WALL,
   WALL_THICKNESS,
   CEILING_HEIGHT,
   WIDTH,
@@ -43,12 +44,16 @@ function wallMesh(seg: (typeof WALLS)[number], key: number, texture: THREE.Textu
   );
 }
 
+/** How far the frame's room face sits back from the wall's room face: the reveal a sofa can tuck into. */
+const WINDOW_REVEAL = 0.13;
+
 /** A punched window (glass pane + dark frame) in either a wall along X (axis 'x') or one along Z
  * (axis 'z'). Sits from the sill up to GLAZED_DOOR_HEIGHT; the wall header above is drawn as a
- * lintel. A window that reaches the floor is a French window with a Juliet railing outside. The frames are dark
- * brown, one pane wide, split by a transom at 1.25 m with the opening light's handle on it (as in the photos). */
+ * lintel. A window that reaches the floor is a French window with a Juliet railing outside. As in the photos:
+ * a dark bronze frame set 13 cm back from the room face of the wall, one pane wide, a transom at 1.25 m, the
+ * light above it an opening sash with its lever handle on the bottom rail. */
 function GlazedWindowMesh({ win }: { win: GlazedWindow }) {
-  const frameColor = '#4a3b2f';
+  const frameColor = '#2f2a25';
   const transomY = 1.25;
   const w = win.to - win.from;
   const sill = win.sill ?? WINDOW_SILL;
@@ -59,65 +64,103 @@ function GlazedWindowMesh({ win }: { win: GlazedWindow }) {
   const h = head - sill;
   const midRun = (win.from + win.to) / 2;
   const midY = (sill + head) / 2;
+  // Local +z is the room side in both orientations. The frame is 80 deep, its room face WINDOW_REVEAL behind
+  // the wall's room face.
+  const fd = 0.08;
+  const fz = EXTERIOR_WALL / 2 - WINDOW_REVEAL - fd / 2;
+  const hasTransom = transomY > sill + 0.3 && transomY < head - 0.3;
   // Position + orientation depend on which wall the window is in.
   const pos: [number, number, number] = win.axis === 'x' ? [midRun, 0, win.at] : [win.at, 0, midRun];
   const rotY = win.axis === 'x' ? 0 : Math.PI / 2; // side-wall windows face along ±X
+  const frame = <meshStandardMaterial color={frameColor} roughness={0.45} metalness={0.25} />;
+  const fw = 0.07; // outer frame face width
+  const sw = 0.06; // sash face width
   return (
     <group position={pos} rotation={[0, rotY, 0]}>
       {/* glass pane — plain transparent material, not `transmission` (relies on a back-buffer
           sample that software-rendered / older-GPU contexts can render as solid black) */}
-      <mesh position={[0, midY, 0]}>
-        <planeGeometry args={[w - 0.08, h - 0.08]} />
+      <mesh position={[0, midY, fz]}>
+        <planeGeometry args={[w - fw, h - fw]} />
         <meshPhysicalMaterial color="#dceaf5" roughness={0.08} metalness={0} transparent opacity={0.22} depthWrite={false} />
       </mesh>
-      {/* frame: head and sill rails */}
-      <mesh position={[0, head - 0.02, 0]}>
-        <boxGeometry args={[w, 0.05, 0.08]} />
-        <meshStandardMaterial color={frameColor} roughness={0.5} metalness={0.1} />
+      {/* outer frame: head, bottom, jambs */}
+      <mesh position={[0, head - fw / 2, fz]}>
+        <boxGeometry args={[w, fw, fd]} />
+        {frame}
       </mesh>
-      <mesh position={[0, sill + 0.02, 0]}>
-        <boxGeometry args={[w, 0.05, 0.08]} />
-        <meshStandardMaterial color={frameColor} roughness={0.5} metalness={0.1} />
+      <mesh position={[0, sill + fw / 2, fz]}>
+        <boxGeometry args={[w, fw, fd]} />
+        {frame}
       </mesh>
-      {[-w / 2, w / 2].map((x, i) => (
-        <mesh key={i} position={[x, midY, 0]}>
-          <boxGeometry args={[0.05, h, 0.08]} />
-          <meshStandardMaterial color={frameColor} roughness={0.5} metalness={0.1} />
+      {[-w / 2 + fw / 2, w / 2 - fw / 2].map((x, i) => (
+        <mesh key={i} position={[x, midY, fz]}>
+          <boxGeometry args={[fw, h - 2 * fw, fd]} />
+          {frame}
         </mesh>
       ))}
-      {/* transom, with the handle of the light above it in the middle */}
-      {transomY > sill + 0.3 && transomY < head - 0.3 && (
+      {hasTransom && (
         <>
-          <mesh position={[0, transomY, 0]}>
-            <boxGeometry args={[w, 0.07, 0.08]} />
-            <meshStandardMaterial color={frameColor} roughness={0.5} metalness={0.1} />
+          <mesh position={[0, transomY, fz]}>
+            <boxGeometry args={[w - 2 * fw, 0.08, fd]} />
+            {frame}
           </mesh>
-          <mesh position={[0, transomY + 0.06, 0.05]}>
-            <boxGeometry args={[0.035, 0.12, 0.025]} />
-            <meshStandardMaterial color="#c9c9c6" roughness={0.35} metalness={0.6} />
-          </mesh>
+          {/* the opening sash in the upper light: its own frame standing a little proud of the outer one */}
+          {(() => {
+            const y0 = transomY + 0.04;
+            const y1 = head - fw;
+            const x0 = -w / 2 + fw;
+            const x1 = w / 2 - fw;
+            const sz = fz + fd / 2 + 0.01; // proud of the outer frame, as an opening sash is
+            return (
+              <>
+                <mesh position={[0, y0 + sw / 2, sz]}>
+                  <boxGeometry args={[x1 - x0, sw, 0.04]} />
+                  {frame}
+                </mesh>
+                <mesh position={[0, y1 - sw / 2, sz]}>
+                  <boxGeometry args={[x1 - x0, sw, 0.04]} />
+                  {frame}
+                </mesh>
+                {[x0 + sw / 2, x1 - sw / 2].map((x, i) => (
+                  <mesh key={i} position={[x, (y0 + y1) / 2, sz]}>
+                    <boxGeometry args={[sw, y1 - y0 - 2 * sw, 0.04]} />
+                    {frame}
+                  </mesh>
+                ))}
+                {/* lever handle on the sash's bottom rail: a rose and a horizontal grip */}
+                <mesh position={[0.07, y0 + sw / 2, sz + 0.035]}>
+                  <boxGeometry args={[0.035, 0.07, 0.03]} />
+                  <meshStandardMaterial color="#9a9c9e" roughness={0.35} metalness={0.7} />
+                </mesh>
+                <mesh position={[0.01, y0 + sw / 2, sz + 0.06]}>
+                  <boxGeometry args={[0.14, 0.022, 0.022]} />
+                  <meshStandardMaterial color="#9a9c9e" roughness={0.35} metalness={0.7} />
+                </mesh>
+              </>
+            );
+          })()}
         </>
       )}
       {/* spandrel below the sill */}
-      <mesh position={[0, sill / 2, 0]}>
-        <boxGeometry args={[w, sill, WALL_THICKNESS]} />
+      <mesh position={[0, sill / 2, -WINDOW_REVEAL / 2]}>
+        <boxGeometry args={[w, sill, EXTERIOR_WALL - WINDOW_REVEAL]} />
         <meshStandardMaterial color="#e9e6df" roughness={0.85} />
       </mesh>
       {hasSillBoard && (
-        <mesh position={[0, sill, 0.11]} castShadow receiveShadow>
-          <boxGeometry args={[w + 0.06, 0.04, 0.26]} />
+        <mesh position={[0, sill, EXTERIOR_WALL / 2 - WINDOW_REVEAL / 2 + 0.04]} castShadow receiveShadow>
+          <boxGeometry args={[w + 0.06, 0.04, WINDOW_REVEAL + 0.08]} />
           <meshStandardMaterial color="#f4f2ec" roughness={0.6} />
         </mesh>
       )}
       {!hasSillBoard && (
-        <group position={[0, 0, -0.14]}>
+        <group position={[0, 0, -EXTERIOR_WALL / 2 - 0.02]}>
           {[1.02, 0.68, 0.34].map((y, i) => (
             <mesh key={i} position={[0, y, 0]}>
-              <boxGeometry args={[w + 0.1, 0.03, 0.03]} />
+              <boxGeometry args={[w - 0.02, 0.03, 0.03]} />
               <meshStandardMaterial color="#4a4d52" roughness={0.5} metalness={0.4} />
             </mesh>
           ))}
-          {[-w / 2, w / 2].map((x, i) => (
+          {[-w / 2 + 0.03, w / 2 - 0.03].map((x, i) => (
             <mesh key={`p${i}`} position={[x, 0.53, 0]}>
               <boxGeometry args={[0.04, 1.06, 0.04]} />
               <meshStandardMaterial color="#4a4d52" roughness={0.5} metalness={0.4} />
