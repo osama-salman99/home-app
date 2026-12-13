@@ -1,5 +1,6 @@
 import { WALLS, WALL_THICKNESS, WIDTH, DEPTH } from './dimensions';
 import type { PlacedItem } from './types';
+import { fixtureBlocks } from './fixtureBlocks';
 
 // Real furniture shouldn't touch — walls, skirting, and simple installation tolerance mean two
 // pieces (or a piece and a wall) need a little air between them. We require at least this gap;
@@ -45,6 +46,21 @@ function wallPolygon(seg: { x1: number; z1: number; x2: number; z2: number; t?: 
 }
 
 const WALL_POLYS: Poly[] = WALLS.map(wallPolygon);
+
+/**
+ * The fitted fixtures a piece can bump into (radiators, the kitchen run, the washer), as footprints in cm with
+ * the height of their top: a piece standing higher than that (a shelf over a radiator) clears it.
+ */
+const FIXTURE_POLYS = fixtureBlocks().map((b) => ({
+  name: b.name,
+  top: b.top * 100,
+  poly: [
+    { x: b.x1 * 100, z: b.z1 * 100 },
+    { x: b.x2 * 100, z: b.z1 * 100 },
+    { x: b.x2 * 100, z: b.z2 * 100 },
+    { x: b.x1 * 100, z: b.z2 * 100 },
+  ] as Poly,
+}));
 
 function projectRange(poly: Poly, ax: number, az: number) {
   let min = Infinity;
@@ -103,7 +119,7 @@ export function polyGap(a: Poly, b: Poly): number {
 export interface Conflict {
   a: string;
   b: string;
-  kind: 'item' | 'wall';
+  kind: 'item' | 'wall' | 'fixture';
   gapCm: number; // 0 = overlapping/touching
 }
 
@@ -132,7 +148,7 @@ function loosePlacement(shape: string): boolean {
   );
 }
 
-/** Every pair of pieces — and every piece vs. a wall — closer than CLEARANCE_CM. */
+/** Every pair of pieces — and every piece vs. a wall or a fitted fixture — closer than CLEARANCE_CM. */
 // Some pairings aren't spacing problems: rugs go under furniture, lamps sit on/beside surfaces (or
 // hang from the ceiling), plants stand in the gaps furniture leaves (or hang over it), and dining
 // chairs are meant to tuck under their table. Don't flag those.
@@ -176,6 +192,11 @@ export function findConflicts(items: PlacedItem[]): Conflict[] {
       if (wallMin <= 0) break;
     }
     if (wallMin < CLEARANCE_CM - EPS) out.push({ a: names[i], b: 'Wall', kind: 'wall', gapCm: wallMin });
+    for (const fx of FIXTURE_POLYS) {
+      if ((items[i].y ?? 0) >= fx.top) continue;
+      const g = polyGap(polys[i], fx.poly);
+      if (g < CLEARANCE_CM - EPS) out.push({ a: names[i], b: fx.name, kind: 'fixture', gapCm: g });
+    }
   }
   // Overlaps (gap 0) first, then closest.
   return out.sort((p, q) => p.gapCm - q.gapCm);
@@ -185,6 +206,7 @@ export function findConflicts(items: PlacedItem[]): Conflict[] {
 function spotClears(x: number, z: number, w: number, d: number, rotationDeg: number, others: Poly[]): boolean {
   const poly = itemPolygon({ x, z, w, d, rotationDeg });
   for (const wp of WALL_POLYS) if (polyGap(poly, wp) < CLEARANCE_CM) return false;
+  for (const fx of FIXTURE_POLYS) if (polyGap(poly, fx.poly) < CLEARANCE_CM) return false;
   for (const op of others) if (polyGap(poly, op) < CLEARANCE_CM) return false;
   return true;
 }
