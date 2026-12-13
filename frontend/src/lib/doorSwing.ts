@@ -4,11 +4,10 @@
  */
 import { APARTMENT, type DoorSpec } from './apartment';
 import { doorBlockers, itemFootprint, intersects, type Poly } from './clearance';
-import { PARTITION, SOLID_VOIDS } from './dimensions';
+import { DOOR_HEAD, PARTITION, SOLID_VOIDS } from './dimensions';
 import type { PlacedItem } from './types';
 
 export const LEAF_T = 0.04;
-export const LEAF_H = 2.05;
 /** The lever handle: how high it sits, how far from the free edge, how long, and how far it stands out. */
 export const HANDLE = { y: 1.05, fromEdge: 0.09, length: 0.12, out: 0.055 };
 
@@ -16,8 +15,12 @@ export interface HingedDoor {
   /** The pin: on the jamb, at the wall's face on the side the door opens to. Metres. */
   px: number;
   pz: number;
-  /** Width of the leaf, metres. */
+  /** Width and height of the leaf, metres. */
   w: number;
+  h: number;
+  color: string;
+  /** The front door has a peephole and a long plate behind its lever. */
+  entrance: boolean;
   /** Turn about Y when closed (the leaf runs along its own +X), and which way it turns to open. */
   closedRot: number;
   dir: 1 | -1;
@@ -45,6 +48,9 @@ function hinged(d: DoorSpec): HingedDoor | null {
     px: alongX ? jamb : face,
     pz: alongX ? face : jamb,
     w: leaf.w ?? d.to - d.from,
+    h: d.head ?? DOOR_HEAD,
+    color: leaf.color ?? '#f0ede6',
+    entrance: !!d.entrance,
     closedRot,
     dir: turnsTo * side > 0 ? 1 : -1,
   };
@@ -111,7 +117,7 @@ function near(d: HingedDoor, b: Blocker): boolean {
   const zs = b.poly.map((p) => p.z);
   const dx = Math.max(Math.min(...xs) - d.px * 100, 0, d.px * 100 - Math.max(...xs));
   const dz = Math.max(Math.min(...zs) - d.pz * 100, 0, d.pz * 100 - Math.max(...zs));
-  return Math.hypot(dx, dz) < reach && b.y0 < LEAF_H * 100;
+  return Math.hypot(dx, dz) < reach && b.y0 < d.h * 100;
 }
 
 /**
@@ -124,7 +130,7 @@ export function furthest(i: number, items: PlacedItem[], others = ALL_SHUT, upTo
   const inWay = [
     ...FIXED,
     ...pieces(items),
-    ...HINGED_DOORS.flatMap((o, j) => (j === i ? [] : [{ poly: leafPoly(o, others[j]), y0: 0, y1: LEAF_H * 100 }])),
+    ...HINGED_DOORS.flatMap((o, j) => (j === i ? [] : [{ poly: leafPoly(o, others[j]), y0: 0, y1: o.h * 100 }])),
   ].filter((b) => near(d, b));
   const handleY = HANDLE.y * 100;
   const blocked = (deg: number) => {

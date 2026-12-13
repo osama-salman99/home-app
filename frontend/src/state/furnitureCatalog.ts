@@ -40,6 +40,8 @@ export const DEFAULT_ROOM_BY_SHAPE: Record<FurnitureShape, keyof typeof ROOM_BOU
   ps5: 'lounge',
   ps5Flat: 'lounge',
   tclTv43: 'lounge',
+  robotVacuum: 'kitchen',
+  pedalBin: 'kitchen',
   box: 'lounge',
   cylinder: 'lounge',
 };
@@ -146,6 +148,19 @@ export const CATALOG: CatalogEntry[] = [
     label: 'PlayStation 5 (lying)',
     defaultDims: { w: 35.8, d: 21.6, h: 9.2 },
     defaultColorHex: '#f1f0ee',
+  },
+  // With its charging dock behind it, as it stands by the front door.
+  {
+    id: 'robotVacuum',
+    label: 'Roborock Q7 BF',
+    defaultDims: { w: 32.5, d: 38.33, h: 10.1 },
+    defaultColorHex: '#f2f2f0',
+  },
+  {
+    id: 'pedalBin',
+    label: 'EKO EcoCasa bin, 30 + 15 L',
+    defaultDims: { w: 60.5, d: 32.1, h: 49.2 },
+    defaultColorHex: '#b3b4b4',
   },
 ];
 

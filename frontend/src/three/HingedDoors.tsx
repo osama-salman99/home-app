@@ -3,7 +3,7 @@ import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { isPhoneViewport } from '../lib/device';
 import { CEILING_HEIGHT, WALLS, wallBox } from '../lib/dimensions';
-import { afterClick, furthest, HANDLE, HINGED_DOORS, LEAF_H, LEAF_T, rotAt, type HingedDoor } from '../lib/doorSwing';
+import { afterClick, furthest, HANDLE, HINGED_DOORS, LEAF_T, rotAt, type HingedDoor } from '../lib/doorSwing';
 import { useDoorsStore } from '../state/doorsStore';
 import { useLayoutStore } from '../state/layoutStore';
 import { useMeasureStore } from '../state/measureStore';
@@ -81,9 +81,9 @@ function Door({ door, index, deg, shown }: { door: HingedDoor; index: number; de
         if (document.body.style.cursor === 'pointer') document.body.style.cursor = '';
       }}
     >
-      <mesh name="door-leaf" position={[door.w / 2, LEAF_H / 2, mid]} castShadow receiveShadow userData={LEAF}>
-        <boxGeometry args={[door.w - 0.006, LEAF_H, LEAF_T]} />
-        <meshStandardMaterial color="#f0ede6" roughness={0.55} />
+      <mesh name="door-leaf" position={[door.w / 2, door.h / 2, mid]} castShadow receiveShadow userData={LEAF}>
+        <boxGeometry args={[door.w - 0.006, door.h, LEAF_T]} />
+        <meshStandardMaterial color={door.color} roughness={0.55} />
       </mesh>
       {[-1, 1].map((side) => (
         <group key={side} position={[door.w - HANDLE.fromEdge, HANDLE.y, mid + side * (LEAF_T / 2)]}>
@@ -95,10 +95,22 @@ function Door({ door, index, deg, shown }: { door: HingedDoor; index: number; de
             <boxGeometry args={[0.024, 0.024, HANDLE.out]} />
             <meshStandardMaterial color="#b9bcc0" metalness={0.7} roughness={0.3} />
           </mesh>
+          {door.entrance && (
+            <mesh position={[0.04, -0.06, side * 0.004]} userData={LEAF}>
+              <boxGeometry args={[0.045, 0.25, 0.008]} />
+              <meshStandardMaterial color="#b9bcc0" metalness={0.7} roughness={0.3} />
+            </mesh>
+          )}
         </group>
       ))}
-      <mesh position={[door.w / 2, LEAF_H / 2, mid]} visible={false}>
-        <boxGeometry args={[door.w - 0.02, LEAF_H, reach]} />
+      {door.entrance && (
+        <mesh position={[door.w / 2, 1.57, mid]} rotation={[Math.PI / 2, 0, 0]} userData={LEAF}>
+          <cylinderGeometry args={[0.011, 0.011, LEAF_T + 0.008, 20]} />
+          <meshStandardMaterial color="#b9bcc0" metalness={0.7} roughness={0.3} />
+        </mesh>
+      )}
+      <mesh position={[door.w / 2, door.h / 2, mid]} visible={false}>
+        <boxGeometry args={[door.w - 0.02, door.h, reach]} />
         <meshBasicMaterial />
       </mesh>
     </group>

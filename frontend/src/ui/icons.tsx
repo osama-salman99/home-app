@@ -187,6 +187,20 @@ export const CategoryIcons: Record<string, () => JSX.Element> = {
       <path d="M9 23v2M23 23v2" />
     </svg>
   ),
+  robotVacuum: () => (
+    <svg {...base}>
+      <circle cx="16" cy="16" r="11" />
+      <circle cx="16" cy="12" r="3.5" />
+      <path d="M8.5 19.5c4 4 11 4 15 0" />
+    </svg>
+  ),
+  pedalBin: () => (
+    <svg {...base}>
+      <path d="M5 11h22v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z" />
+      <path d="M5 11l1-3h20l1 3M20 8v18" />
+      <path d="M11 29h3M22 29h3" />
+    </svg>
+  ),
   box: () => (
     <svg {...base}>
       <rect x="7" y="7" width="18" height="18" rx="1.5" />

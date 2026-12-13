@@ -100,6 +100,8 @@ export const ARCHETYPE_LABELS: Record<FurnitureShape, string> = {
   ps5: 'Consoles',
   ps5Flat: 'Consoles',
   tclTv43: 'TVs',
+  robotVacuum: 'Vacuums',
+  pedalBin: 'Bins',
   box: 'Other',
   cylinder: 'Other',
 };

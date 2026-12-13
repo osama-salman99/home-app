@@ -5,6 +5,7 @@ import { cmToM } from '../lib/units';
 import { Bedding } from './Bedding';
 import { OnsevigRug } from './OnsevigRug';
 import { PaxCornerWardrobe } from './PaxWardrobe';
+import { PedalBin, RobotVacuum } from './EntrancePieces';
 import { PlayStation5 } from './PlayStation5';
 import { TclTv } from './TclTv';
 import { SolidaSofa } from './SolidaSofa';
@@ -295,6 +296,11 @@ export function FurnitureMesh({ shape, w: wCm, d: dCm, h: hCm, color, name, mirr
       return <PlayStation5 w={wCm} d={dCm} h={hCm} lying />;
     case 'ps5':
       return <PlayStation5 w={wCm} d={dCm} h={hCm} />;
+
+    case 'robotVacuum':
+      return <RobotVacuum w={wCm} d={dCm} h={hCm} />;
+    case 'pedalBin':
+      return <PedalBin w={wCm} d={dCm} h={hCm} />;
 
     case 'cylinder': {
       return (

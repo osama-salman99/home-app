@@ -54,9 +54,9 @@ export interface DoorSpec {
    * The door leaf, drawn slightly ajar: hinge at (hx, hz), turned `rot` radians about Y. The leaf runs along its
    * own +X, so its tip lands at (hx + w·cos rot, hz − w·sin rot): that says which jamb it hangs on and which way
    * it opens (lib/doorSwing.ts). Drawn shut, it opens to the face of the wall it lies in. Without a leaf the
-   * opening stays open.
+   * opening stays open. `color` paints both faces; off-white when left out.
    */
-  leaf?: { hx: number; hz: number; rot: number; w?: number; sliding?: boolean };
+  leaf?: { hx: number; hz: number; rot: number; w?: number; sliding?: boolean; color?: string };
 }
 
 export interface RoomSpec {

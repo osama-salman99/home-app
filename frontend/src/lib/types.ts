@@ -28,6 +28,8 @@ export type FurnitureShape =
   | 'ps5'
   | 'ps5Flat'
   | 'tclTv43'
+  | 'robotVacuum'
+  | 'pedalBin'
   | 'box'
   | 'cylinder';
 
