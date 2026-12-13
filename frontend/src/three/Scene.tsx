@@ -15,7 +15,7 @@ import {
 import * as THREE from 'three';
 import { useLayoutStore } from '../state/layoutStore';
 import { useDesignsStore } from '../state/designsStore';
-import { WIDTH, DEPTH, CEILING_HEIGHT } from '../lib/dimensions';
+import { WIDTH, DEPTH, CEILING_HEIGHT, OUT_X0 } from '../lib/dimensions';
 import { ApartmentShell } from './ApartmentShell';
 import { LivePerson } from './LivePerson';
 import { SensorSight, SIGHT_SKIN } from './SensorSight';
@@ -110,7 +110,6 @@ useLayoutStore.subscribe((s, before) => {
   if (s.items !== before.items) preloadShownModels(s.items);
 });
 
-const CENTER: [number, number, number] = [WIDTH / 2, 0, DEPTH / 2];
 
 // Walk mode: lock the *horizontal* field of view to a natural-wide human value and derive the
 // vertical fov (what three.js actually takes) from the live aspect ratio, so the horizontal view
@@ -279,8 +278,8 @@ function PlanRig({ isTransforming }: { isTransforming: boolean }) {
 
 const PHONE_FOV = 58;
 const PHONE_ELEV_DEG = 45; // looking down into the flat, close to the desktop view's 44°
-const PHONE_TARGET = new THREE.Vector3(WIDTH / 2, CEILING_HEIGHT / 2, DEPTH / 2);
-const FLAT_CORNERS: THREE.Vector3[] = [0, WIDTH].flatMap((x) =>
+const FLAT_MIDDLE = new THREE.Vector3(WIDTH / 2, CEILING_HEIGHT / 2, DEPTH / 2);
+const FLAT_CORNERS: THREE.Vector3[] = [OUT_X0, WIDTH].flatMap((x) =>
   [0, CEILING_HEIGHT].flatMap((y) => [0, DEPTH].map((z) => new THREE.Vector3(x, y, z))),
 );
 
@@ -312,19 +311,10 @@ function phoneDir(aspect: number): THREE.Vector3 {
  * and binary-searching the distance is both tight and exact at any aspect, and it runs once per
  * orientation change rather than per frame.
  */
-function fitPhoneDistance(aspect: number, dir: THREE.Vector3): number {
-  const probe = new THREE.PerspectiveCamera(PHONE_FOV, aspect, 0.1, 400);
+function fitDistance(aspect: number, dir: THREE.Vector3, fov: number, target: THREE.Vector3): number {
   const worstExtent = (d: number) => {
-    probe.position.copy(dir).multiplyScalar(d).add(PHONE_TARGET);
-    probe.lookAt(PHONE_TARGET);
-    probe.updateMatrixWorld(true);
-    probe.updateProjectionMatrix();
-    let m = 0;
-    for (const c of FLAT_CORNERS) {
-      const p = c.clone().project(probe);
-      m = Math.max(m, Math.abs(p.x), Math.abs(p.y));
-    }
-    return m;
+    const b = flatOnScreen(aspect, dir, fov, target, d);
+    return Math.max(-b.left, b.right, -b.bottom, b.top);
   };
   // lo starts clear of the flat's own radius so every corner stays in front of the probe camera —
   // a corner behind it projects inverted and would poison the search.
@@ -339,6 +329,37 @@ function fitPhoneDistance(aspect: number, dir: THREE.Vector3): number {
   return hi;
 }
 
+/** Where the flat's outermost corners land on screen, −1 to 1 each way, seen from `d` metres along `dir`. */
+function flatOnScreen(aspect: number, dir: THREE.Vector3, fov: number, target: THREE.Vector3, d: number) {
+  const probe = new THREE.PerspectiveCamera(fov, aspect, 0.1, 400);
+  probe.position.copy(dir).multiplyScalar(d).add(target);
+  probe.lookAt(target);
+  probe.updateMatrixWorld(true);
+  const points = FLAT_CORNERS.map((c) => c.clone().project(probe));
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  return { left: Math.min(...xs), right: Math.max(...xs), bottom: Math.min(...ys), top: Math.max(...ys) };
+}
+
+/**
+ * The spot to look at and the distance that put the whole flat in the middle of the screen. Aiming at the flat's own
+ * middle leaves it low and off to one side, as its near end is drawn larger than its far end.
+ */
+function frameFlat(aspect: number, dir: THREE.Vector3, fov: number): { target: THREE.Vector3; pos: THREE.Vector3 } {
+  const target = FLAT_MIDDLE.clone();
+  const right = new THREE.Vector3(dir.z, 0, -dir.x).normalize();
+  const nearer = new THREE.Vector3(dir.x, 0, dir.z).normalize();
+  let d = fitDistance(aspect, dir, fov, target);
+  for (let i = 0; i < 12; i++) {
+    const b = flatOnScreen(aspect, dir, fov, target, d);
+    const half = d * Math.tan(THREE.MathUtils.degToRad(fov / 2));
+    target.addScaledVector(right, ((b.left + b.right) / 2) * half * aspect);
+    target.addScaledVector(nearer, (-(b.bottom + b.top) / 2) * (half / dir.y));
+    d = fitDistance(aspect, dir, fov, target);
+  }
+  return { target, pos: dir.clone().multiplyScalar(d).add(target) };
+}
+
 /**
  * 3D orbit rig for phones. The desktop 3D view is a single fixed pose framed for a landscape window;
  * on a phone both the direction and the distance have to follow the viewport, or the flat ends up
@@ -350,14 +371,11 @@ function PhoneOrbitRig({ isTransforming }: { isTransforming: boolean }) {
   const cam = useRef<THREE.PerspectiveCamera>(null);
 
   const FOV = PHONE_FOV;
-  const target = PHONE_TARGET;
-  const dir = phoneDir(aspect);
-  const dist = fitPhoneDistance(aspect, dir);
-  const pos = dir.clone().multiplyScalar(dist).add(target);
-
   // Re-frame on mount and on a real orientation/size change only — after that OrbitControls owns
   // the camera, so re-applying the pose every render would fight the user's own dragging.
   const fitKey = Math.round(aspect * 20);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const { target, pos } = useMemo(() => frameFlat(aspect, phoneDir(aspect), FOV), [fitKey]);
   useEffect(() => {
     const c = cam.current;
     if (!c) return;
@@ -390,7 +408,42 @@ function PhoneOrbitRig({ isTransforming }: { isTransforming: boolean }) {
         zoomSpeed={0.7}
         maxPolarAngle={Math.PI / 2.4}
         minDistance={1.5}
-        maxDistance={dist * 2.2}
+        maxDistance={pos.distanceTo(target) * 2.2}
+      />
+    </>
+  );
+}
+
+const ROOM_FOV = 48;
+
+/**
+ * The 3D view on a desktop or tablet. The camera sits high on a steep-ish downward angle over the plan's near
+ * corner (x ≈ WIDTH, z ≈ DEPTH, by the front door), so switching between Plan and 3D doesn't turn the flat
+ * through 180°. How far back it stands follows the view's shape: from one fixed spot the flat ran off the sides of
+ * anything but a wide window.
+ */
+function OrbitRig({ isTransforming }: { isTransforming: boolean }) {
+  const aspect = useThree((s) => (s.size.height ? s.size.width / s.size.height : 1.2));
+  // Framed on opening and when a tablet is turned, never on a mere resize: opening the catalog panel must not
+  // undo the turn someone gave the view.
+  const upright = aspect < 1;
+  const { target, pos } = useMemo(() => {
+    return frameFlat(aspect, new THREE.Vector3(6, 8.5, 6.5).normalize(), ROOM_FOV);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [upright]);
+  return (
+    <>
+      <PerspectiveCamera makeDefault position={[pos.x, pos.y, pos.z]} fov={ROOM_FOV} near={0.1} far={220} />
+      <OrbitControls
+        key="orbit"
+        makeDefault
+        target={[target.x, target.y, target.z]}
+        enabled={!isTransforming}
+        enablePan
+        screenSpacePanning
+        maxPolarAngle={Math.PI / 2.4}
+        minDistance={1.5}
+        maxDistance={40}
       />
     </>
   );
@@ -447,29 +500,10 @@ function Rig() {
     );
   }
 
-  // The ceiling is invisible from up here (see ApartmentShell: it is a downward-facing single
-  // face) and every side is a solid exterior wall (this
-  // is a real enclosed floor plan, not a dollhouse cutaway) — so the camera sits high on a
-  // steep-ish downward angle. Panning is on so you can move around freely.
-  //
-  // The corner it sits over is the plan's near corner (x ≈ WIDTH, z ≈ DEPTH, by the front door), so
-  // switching between Plan and 3D doesn't turn the flat through 180°.
-  return (
-    <>
-      <PerspectiveCamera makeDefault position={[WIDTH / 2 + 6, 8.5, DEPTH / 2 + 6.5]} fov={48} near={0.1} far={220} />
-      <OrbitControls
-        key="orbit"
-        makeDefault
-        target={CENTER}
-        enabled={!isTransforming}
-        enablePan
-        screenSpacePanning
-        maxPolarAngle={Math.PI / 2.4}
-        minDistance={1.5}
-        maxDistance={40}
-      />
-    </>
-  );
+  // The ceiling is invisible from up here (see ApartmentShell: it is a downward-facing single face) and every side
+  // is a solid exterior wall (this is a real enclosed floor plan, not a dollhouse cutaway), so the camera looks in
+  // from above.
+  return <OrbitRig isTransforming={isTransforming} />;
 }
 
 export function Scene() {
