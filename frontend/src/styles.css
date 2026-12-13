@@ -136,13 +136,14 @@ button {
   position: relative;
   width: 100vw;
   height: 100vh;
+  --bar: 48px;
   display: grid;
   /* minmax(0, 1fr), never a bare 1fr: a bare fr track floors at the item's min-content width, and the
      r3f <canvas> carries its last measured width as an intrinsic attribute. So once the canvas had been
      sized for the collapsed layout, re-opening the catalog could not shrink the middle track — the row
      overflowed 100vw and shoved the inspector off the right edge instead. */
   grid-template-columns: 240px minmax(0, 1fr) 300px;
-  grid-template-rows: 48px 1fr;
+  grid-template-rows: var(--bar) 1fr;
   grid-template-areas:
     'topbar topbar topbar'
     'library viewport inspector';
@@ -178,7 +179,7 @@ button {
    controls are never underneath it. */
 .library-handle {
   position: absolute;
-  top: calc(48px + (100vh - 48px) / 2 - 22px);
+  top: calc(var(--bar) + (100vh - var(--bar)) / 2 - 22px);
   left: 0;
   width: 15px;
   height: 44px;
@@ -464,7 +465,7 @@ button {
   z-index: 40;
   width: 246px;
   /* A short window scrolls the menu rather than cutting off its last rows. */
-  max-height: calc(100dvh - 56px);
+  max-height: calc(100dvh - var(--bar, 48px) - 8px);
   overflow-y: auto;
   padding: 6px;
   background: var(--panel-2);
@@ -1256,15 +1257,16 @@ input[type='range']::-moz-range-thumb {
       border-color: var(--accent);
     }
 }
-.walkpad-btn:active {
-  border-color: var(--accent);
-    transition-duration: 60ms;
-}
-
-.walkpad-btn:active {
+/* The pad itself follows the finger (ui/WalkPad.tsx), so a slide from one arrow to the next lights the right one. */
+.walkpad-btn.on {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent-strong);
+}
+.walkpad-btn svg {
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
 }
 
 /* ---------- IKEA product browser ---------- */
@@ -3308,4 +3310,125 @@ input[type='range']::-moz-range-thumb {
   font-family: var(--font-mono);
   font-size: 16px;
   color: var(--accent-strong);
+}
+
+/* ---------- the full planner under a finger (a tablet) ---------- */
+
+/* The bar and the panels are drawn for a mouse: 26px buttons, 20px stars, row buttons that show on hover. A touch
+   screen gets the same controls at a finger's size. The phone has its own layout and sizes (.mobile-app). */
+@media (pointer: coarse) {
+  .app {
+    --bar: 58px;
+    /* No double-tap zoom on the chrome, no text selection or callout from holding a finger on it. */
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .app input {
+    -webkit-user-select: text;
+    user-select: text;
+    /* iOS zooms the page into a field with smaller text, and stays zoomed. */
+    font-size: 16px;
+  }
+
+  .app .display-trigger,
+  .app .viewmode-toggle button,
+  .app .tabs button,
+  .app .btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .app .topbar {
+    gap: 8px;
+    padding: 0 12px;
+  }
+  .app .viewmode-toggle button {
+    padding: 0 11px;
+  }
+  .app .display-row {
+    min-height: 44px;
+    align-items: center;
+  }
+  .app .display-tick {
+    margin-top: 0;
+  }
+
+  /* The handle stays slim; the area around it takes the finger. */
+  .library-handle::after {
+    content: '';
+    position: absolute;
+    inset: -6px -29px -6px 0;
+  }
+
+  .app .cat-chips {
+    gap: 6px;
+  }
+  .app .cat-chip {
+    min-height: 44px;
+    padding: 0 12px;
+  }
+  .app input[type='text'],
+  .app input[type='number'],
+  .app .product-search {
+    min-height: 44px;
+  }
+  .app input[type='range'] {
+    min-height: 44px;
+  }
+  .app .color-swatches {
+    gap: 8px;
+  }
+  .app .swatch {
+    width: 44px;
+    height: 44px;
+    border-width: 3px;
+  }
+
+  .app .designs-head-actions {
+    gap: 8px;
+  }
+  .app .designs-head-actions button,
+  .app .designs-star,
+  .app .designs-row-actions button {
+    width: 44px;
+    height: 44px;
+    font-size: 16px;
+  }
+  .app .designs-name {
+    min-height: 44px;
+  }
+  /* Invisible until hovered, yet still there for a finger: a tap near the end of a row could hit a Delete nobody
+     sees. With touch only the open design shows its buttons. */
+  .app .designs-row-actions {
+    display: none;
+  }
+  .app .designs-row.current .designs-row-actions {
+    display: flex;
+    opacity: 1;
+  }
+  .app .designs-signedout a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+/* The bar does not fit an upright tablet, and what did not fit lay over the view buttons or past the edge. The
+   street and the design's name go first: the Designs panel names the design. */
+@media (max-width: 1080px) {
+  .app .plaque {
+    flex-shrink: 0;
+  }
+  .app .plaque .street,
+  .app .plaque .postcode,
+  .app .autosave-name {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .app .clearance.ok .clearance-label,
+  .app .autosave em:not(.bad) {
+    display: none;
+  }
 }

@@ -127,6 +127,12 @@ export const FurnitureItem = memo(function FurnitureItem({ item }: { item: Place
     e.stopPropagation();
     const hit = new THREE.Vector3();
     if (!e.ray.intersectPlane(GROUND, hit)) return;
+    // A finger never taps quite still, and on a phone one pixel is about 2 cm: until it has clearly moved this is
+    // a tap. The grip then starts from here, so the piece doesn't jump the distance it waited.
+    if (!dragMoved.current && !wasDrag(e.nativeEvent)) {
+      dragOffset.current = new THREE.Vector3(cmToM(item.x), 0, cmToM(item.z)).sub(hit);
+      return;
+    }
     hit.add(dragOffset.current);
     let xCm = mToCm(hit.x);
     let zCm = mToCm(hit.z);
