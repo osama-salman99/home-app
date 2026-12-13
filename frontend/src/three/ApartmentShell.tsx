@@ -47,9 +47,11 @@ function wallMesh(seg: (typeof WALLS)[number], key: number, texture: THREE.Textu
 
 /** A punched window (glass pane + dark frame) in either a wall along X (axis 'x') or one along Z
  * (axis 'z'). Sits from the sill up to GLAZED_DOOR_HEIGHT; the wall header above is drawn as a
- * lintel. A window that reaches the floor is a French window with a Juliet railing outside. */
+ * lintel. A window that reaches the floor is a French window with a Juliet railing outside. The frames are dark
+ * brown, one pane wide, split by a transom at 1.25 m with the opening light's handle on it (as in the photos). */
 function GlazedWindowMesh({ win }: { win: GlazedWindow }) {
-  const frameColor = '#1c1e22';
+  const frameColor = '#4a3b2f';
+  const transomY = 1.25;
   const w = win.to - win.from;
   const sill = win.sill ?? WINDOW_SILL;
   const head = GLAZED_DOOR_HEIGHT;
@@ -73,23 +75,31 @@ function GlazedWindowMesh({ win }: { win: GlazedWindow }) {
       {/* frame: head and sill rails */}
       <mesh position={[0, head - 0.02, 0]}>
         <boxGeometry args={[w, 0.05, 0.08]} />
-        <meshStandardMaterial color={frameColor} roughness={0.5} metalness={0.3} />
+        <meshStandardMaterial color={frameColor} roughness={0.5} metalness={0.1} />
       </mesh>
       <mesh position={[0, sill + 0.02, 0]}>
         <boxGeometry args={[w, 0.05, 0.08]} />
-        <meshStandardMaterial color={frameColor} roughness={0.5} metalness={0.3} />
+        <meshStandardMaterial color={frameColor} roughness={0.5} metalness={0.1} />
       </mesh>
       {[-w / 2, w / 2].map((x, i) => (
         <mesh key={i} position={[x, midY, 0]}>
           <boxGeometry args={[0.05, h, 0.08]} />
-          <meshStandardMaterial color={frameColor} roughness={0.5} metalness={0.3} />
+          <meshStandardMaterial color={frameColor} roughness={0.5} metalness={0.1} />
         </mesh>
       ))}
-      {/* mullion */}
-      <mesh position={[0, midY, 0]}>
-        <boxGeometry args={[0.04, h, 0.06]} />
-        <meshStandardMaterial color={frameColor} roughness={0.5} metalness={0.3} />
-      </mesh>
+      {/* transom, with the handle of the light above it in the middle */}
+      {transomY > sill + 0.3 && transomY < head - 0.3 && (
+        <>
+          <mesh position={[0, transomY, 0]}>
+            <boxGeometry args={[w, 0.07, 0.08]} />
+            <meshStandardMaterial color={frameColor} roughness={0.5} metalness={0.1} />
+          </mesh>
+          <mesh position={[0, transomY + 0.06, 0.05]}>
+            <boxGeometry args={[0.035, 0.12, 0.025]} />
+            <meshStandardMaterial color="#c9c9c6" roughness={0.35} metalness={0.6} />
+          </mesh>
+        </>
+      )}
       {/* spandrel below the sill */}
       <mesh position={[0, sill / 2, 0]}>
         <boxGeometry args={[w, sill, WALL_THICKNESS]} />

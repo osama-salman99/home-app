@@ -253,7 +253,7 @@ export function makeWallTexture(): THREE.Texture {
 }
 
 /**
- * Kitchen splashback: plain WHITE 150 × 150 tiles in a STACK bond — joints aligned both ways — with
+ * Kitchen splashback: warm light-grey 150 × 150 tiles (matched to a photo of the kitchen) in a STACK bond — joints aligned both ways — with
  * a thin warm-grey grout, four rows filling the 600 between worktop and wall units.
  *
  * The joints line up vertically as well as horizontally and the tiles are square, four rows to the
@@ -268,9 +268,9 @@ export function makeWallTexture(): THREE.Texture {
  */
 export function makeSplashbackTexture(splashLength = 2.4, splashHeight = 0.6): THREE.Texture {
   const [c, ctx] = canvas(256);
-  ctx.fillStyle = '#c9c5be'; // grout
+  ctx.fillStyle = '#afa99f'; // grout
   ctx.fillRect(0, 0, 256, 256);
-  ctx.fillStyle = '#f6f5f2';
+  ctx.fillStyle = '#cfcac1';
   const t = 64; // 150 mm, square
   const gap = 2;
   for (let row = 0; row < 4; row++) {
