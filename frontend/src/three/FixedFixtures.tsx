@@ -6,6 +6,17 @@ import { APARTMENT, type Fixture } from '../lib/apartment';
 import { sharedTextures } from '../lib/textures';
 import { useSceneSun } from '../state/sunClock';
 import { isPhoneViewport } from '../lib/device';
+import {
+  DISHWASHER,
+  DRYER,
+  KITCHEN_TOP,
+  STACK_KIT,
+  WASHER,
+  WORKTOP_THICKNESS,
+  WORKTOP_UNDERSIDE,
+  kitchenRunLayout,
+  laundryLayout,
+} from '../lib/fixtureBlocks';
 
 type Of<T extends Fixture['type']> = Extract<Fixture, { type: T }>;
 const FIXTURES = APARTMENT.fixtures;
@@ -48,7 +59,7 @@ export function FixedFixtures() {
           case 'washer':
             return <Washer key={i} f={f} />;
           case 'radiator':
-            return <PanelRadiator key={i} position={[f.x, f.y, f.z]} length={f.length} height={f.height} facing={f.facing ?? 1} />;
+            return <PanelRadiator key={i} position={[f.x, f.y, f.z]} length={f.length} height={f.height} depth={f.depth ?? 0.1} facing={f.facing ?? 1} />;
           case 'ceilingLight':
             return <FlushCeilingLight key={i} f={f} />;
           default:
@@ -60,9 +71,9 @@ export function FixedFixtures() {
 }
 
 /**
- * A straight kitchen run against the wall at x1 (its back), 600 deep, the fridge at the z2 end. Read from that
- * end: fridge 600 | filler 300 | hob 600 | cabinet 460 | sink 450 | dishwasher to the open end. Base units with
- * white slab fronts on a recessed dark plinth, a black worktop, white tiles up to the wall units.
+ * A straight kitchen run against the wall at x1 (its back), 600 deep, the fridge at the z2 end (lib/fixtureBlocks.ts
+ * has the order). Base units with white slab fronts on a recessed dark plinth, a black worktop over the
+ * dishwasher's space too, an end panel down to the floor at the open end, white tiles up to the wall units.
  */
 function KitchenRun({ f }: { f: Of<'kitchenRun'> }) {
   const tex = sharedTextures();
@@ -70,56 +81,58 @@ function KitchenRun({ f }: { f: Of<'kitchenRun'> }) {
   const x1 = f.x2;
   const counterDepth = x1 - x0;
   const counterMidX = x0 + counterDepth / 2;
-  const counterTopY = 0.9;
-  const zEnd = f.z2;
-  const fridgeZ0 = zEnd - 0.6;
-  const hobZ1 = fridgeZ0 - 0.3; // 300 filler between fridge and hob
-  const hobZ0 = hobZ1 - 0.6;
+  const counterTopY = WORKTOP_UNDERSIDE + WORKTOP_THICKNESS / 2;
+  const L = kitchenRunLayout(f);
+  const { zEnd, fridgeZ0, hobZ0, hobZ1, sinkZ0, sinkZ1, dwZ0, dwZ1, panelZ0, panelZ1 } = L;
   const hobZ = (hobZ0 + hobZ1) / 2;
-  const sinkZ1 = hobZ0 - 0.46;
-  const sinkZ0 = sinkZ1 - 0.45;
   const sinkZ = (sinkZ0 + sinkZ1) / 2;
-  const dwZ1 = sinkZ0;
-  const dwZ0 = f.z1; // the run's open end
-  const dwZ = (dwZ0 + dwZ1) / 2;
-  // Base run: worktop over everything from the dishwasher up to the fridge tower.
+  // Base units: from the dishwasher's space up to the fridge tower. The worktop runs on over the dishwasher
+  // and the end panel.
   const baseZ0 = dwZ1;
   const baseZ1 = fridgeZ0;
   const baseMidZ = (baseZ0 + baseZ1) / 2;
   const baseZLen = baseZ1 - baseZ0;
+  const plinth = 0.11;
+  const topZ0 = panelZ0;
   // Wall units stop at the fridge tower and at the sink; the splashback runs the full length of worktop,
   // dishwasher included.
   const upperZ0 = sinkZ0;
   const upperMidZ = (upperZ0 + fridgeZ0) / 2;
   const upperZLen = fridgeZ0 - upperZ0;
   const upperUnderside = 1.5;
-  const upperTop = 2.2;
-  const splashMidZ = (dwZ0 + fridgeZ0) / 2;
-  const splashZLen = fridgeZ0 - dwZ0;
+  const upperTop = KITCHEN_TOP;
+  const splashMidZ = (topZ0 + fridgeZ0) / 2;
+  const splashZLen = fridgeZ0 - topZ0;
   return (
     <group>
-      <mesh position={[counterMidX, 0.5, baseMidZ]} castShadow receiveShadow>
-        <boxGeometry args={[counterDepth - 0.04, 0.78, baseZLen]} />
+      <mesh position={[counterMidX, (plinth + WORKTOP_UNDERSIDE) / 2, baseMidZ]} castShadow receiveShadow>
+        <boxGeometry args={[counterDepth - 0.04, WORKTOP_UNDERSIDE - plinth, baseZLen]} />
         <meshStandardMaterial color="#f2f1ec" roughness={0.55} />
       </mesh>
-      {/* recessed dark plinth, continuing behind the dishwasher */}
-      <mesh position={[counterMidX - 0.03, 0.055, (dwZ0 + baseZ1) / 2]}>
-        <boxGeometry args={[counterDepth - 0.1, 0.11, baseZ1 - dwZ0]} />
+      {/* recessed dark plinth under the units */}
+      <mesh position={[counterMidX - 0.03, plinth / 2, baseMidZ]}>
+        <boxGeometry args={[counterDepth - 0.1, plinth, baseZLen]} />
         <meshStandardMaterial color="#232528" roughness={0.6} />
       </mesh>
       <RoundedBox
-        args={[counterDepth, 0.04, baseZLen + 0.02]}
+        args={[counterDepth, WORKTOP_THICKNESS, fridgeZ0 - topZ0]}
         radius={0.01}
-        position={[counterMidX, counterTopY, baseMidZ]}
+        position={[counterMidX, counterTopY, (topZ0 + fridgeZ0) / 2]}
         castShadow
       >
         <meshStandardMaterial map={tex.countertop} roughness={0.25} metalness={0.1} />
       </RoundedBox>
-      {/* Worktop returning down to the floor at the open end, which is how the run ends. */}
-      <mesh position={[counterMidX, 0.45, baseZ0 - 0.02]} castShadow receiveShadow>
-        <boxGeometry args={[counterDepth, 0.9, 0.04]} />
+      {/* The worktop's end panel down to the floor at the open end, which is how the run ends. */}
+      <mesh position={[counterMidX, WORKTOP_UNDERSIDE / 2, (panelZ0 + panelZ1) / 2]} castShadow receiveShadow>
+        <boxGeometry args={[counterDepth, WORKTOP_UNDERSIDE, panelZ1 - panelZ0]} />
         <meshStandardMaterial color="#f2f1ec" roughness={0.55} />
       </mesh>
+      {/* the dark back and floor of the dishwasher's space, seen in the gap over the machine */}
+      <mesh position={[x0 + 0.01, WORKTOP_UNDERSIDE / 2, (dwZ0 + dwZ1) / 2]}>
+        <boxGeometry args={[0.02, WORKTOP_UNDERSIDE, dwZ1 - dwZ0]} />
+        <meshStandardMaterial color="#2a2c2f" roughness={0.8} />
+      </mesh>
+      <Dishwasher front={x1} z0={dwZ0} z1={dwZ1} />
       {/* splashback: white 300 × 150 tile in a running bond, worktop up to the wall units */}
       <mesh position={[x0 + 0.02, (counterTopY + upperUnderside) / 2, splashMidZ]}>
         <boxGeometry args={[0.03, upperUnderside - counterTopY, splashZLen]} />
@@ -152,15 +165,6 @@ function KitchenRun({ f }: { f: Of<'kitchenRun'> }) {
       <mesh position={[x1 + 0.02, 1.44, fridgeZ0 + 0.14]}>
         <boxGeometry args={[0.02, 0.02, 0.24]} />
         <meshStandardMaterial color="#b9bcbf" metalness={0.7} roughness={0.3} />
-      </mesh>
-      {/* ---- freestanding white dishwasher at the run's open end ---- */}
-      <mesh position={[counterMidX + 0.01, 0.42, dwZ]} castShadow receiveShadow>
-        <boxGeometry args={[counterDepth - 0.01, 0.84, dwZ1 - dwZ0 - 0.01]} />
-        <meshStandardMaterial color="#ececeb" roughness={0.4} />
-      </mesh>
-      <mesh position={[counterMidX + 0.01, 0.85, dwZ]}>
-        <boxGeometry args={[counterDepth - 0.01, 0.02, dwZ1 - dwZ0 - 0.01]} />
-        <meshStandardMaterial color="#e2e2e0" roughness={0.45} />
       </mesh>
       {/* sink: single bowl with a gooseneck mixer */}
       <mesh position={[counterMidX, counterTopY + 0.025, sinkZ]}>
@@ -229,17 +233,113 @@ function RollHolder({ f }: { f: Of<'rollHolder'> }) {
   );
 }
 
-/** A front-loading washing machine, its door facing −X. */
-function Washer({ f }: { f: Of<'washer'> }) {
+const APPLIANCE_WHITE = '#f3f3f1';
+const APPLIANCE_BLACK = '#121315';
+
+/** A round front-loader door facing −X, standing `bulge` proud of the front at `x`. */
+function RoundDoor({ x, y, r, bulge, glass }: { x: number; y: number; r: number; bulge: number; glass: boolean }) {
   return (
-    <group position={[f.x, 0, f.z]}>
-      <mesh position={[0, 0.42, 0]} castShadow>
-        <boxGeometry args={[0.6, 0.84, 0.6]} />
-        <meshStandardMaterial color="#e9eaea" metalness={0.3} roughness={0.35} />
+    <group position={[x, y, 0]}>
+      <mesh position={[-bulge / 2, 0, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
+        <cylinderGeometry args={[r, r, bulge, 40]} />
+        <meshStandardMaterial color={APPLIANCE_BLACK} roughness={0.25} metalness={0.2} />
       </mesh>
-      <mesh position={[-0.31, 0.5, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.18, 0.18, 0.04, 20]} />
-        <meshStandardMaterial color="#3a3d42" metalness={0.4} roughness={0.3} />
+      <mesh position={[-bulge - 0.002, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[r * 0.72, r * 0.72, 0.004, 40]} />
+        {glass ? (
+          <meshStandardMaterial color="#1c2024" roughness={0.08} metalness={0.4} />
+        ) : (
+          <meshStandardMaterial color="#1d1e21" roughness={0.45} metalness={0.1} />
+        )}
+      </mesh>
+    </group>
+  );
+}
+
+/** The control panel along the top of a machine's front: a drawer on the left, a dial, a dark display. */
+function MachinePanel({ x, y, w }: { x: number; y: number; w: number }) {
+  return (
+    <group position={[x, y, 0]}>
+      <mesh position={[-0.003, 0, -w / 2 + 0.11]}>
+        <boxGeometry args={[0.006, 0.075, 0.19]} />
+        <meshStandardMaterial color="#e4e4e1" roughness={0.4} />
+      </mesh>
+      <mesh position={[-0.012, 0, -0.02]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.03, 0.03, 0.024, 24]} />
+        <meshStandardMaterial color="#d9dadb" metalness={0.5} roughness={0.3} />
+      </mesh>
+      <mesh position={[-0.002, 0, w / 2 - 0.16]}>
+        <boxGeometry args={[0.004, 0.05, 0.22]} />
+        <meshStandardMaterial color="#1b1d20" roughness={0.2} />
+      </mesh>
+    </group>
+  );
+}
+
+/** One white front-loader, its front facing −X: body `d` deep from `cx`, standing on `base`. */
+function FrontLoader({ cx, base, h, w, d, door, glass }: { cx: number; base: number; h: number; w: number; d: number; door: number; glass: boolean }) {
+  return (
+    <group position={[cx, base, 0]}>
+      <RoundedBox args={[d, h, w]} radius={0.012} position={[0, h / 2, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color={APPLIANCE_WHITE} roughness={0.35} metalness={0.05} />
+      </RoundedBox>
+      <MachinePanel x={-d / 2} y={h - 0.06} w={w} />
+      <RoundDoor x={-d / 2} y={h * 0.53} r={0.245} bulge={door} glass={glass} />
+    </group>
+  );
+}
+
+/** The washing machine, and the dryer on it when there is one, standing on a stacking piece (lib/fixtureBlocks.ts). */
+function Washer({ f }: { f: Of<'washer'> }) {
+  const l = laundryLayout(f);
+  return (
+    <group position={[0, 0, f.z]}>
+      <FrontLoader cx={l.washerX} base={0} h={WASHER.h} w={WASHER.w} d={WASHER.d} door={WASHER.door} glass />
+      {f.dryer && (
+        <>
+          {/* the stacking piece, its pull-out shelf's front edge showing */}
+          <mesh position={[l.back - STACK_KIT.d / 2, l.kitBase + STACK_KIT.h / 2, 0]} castShadow>
+            <boxGeometry args={[STACK_KIT.d, STACK_KIT.h, STACK_KIT.w]} />
+            <meshStandardMaterial color="#ececea" roughness={0.45} />
+          </mesh>
+          <mesh position={[l.back - STACK_KIT.d - 0.002, l.kitBase + STACK_KIT.h / 2, 0]}>
+            <boxGeometry args={[0.004, 0.014, 0.47]} />
+            <meshStandardMaterial color="#9b9d9f" roughness={0.4} />
+          </mesh>
+          <FrontLoader cx={l.dryerX} base={l.dryerBase} h={DRYER.h} w={DRYER.w} d={DRYER.d} door={DRYER.door} glass={false} />
+        </>
+      )}
+    </group>
+  );
+}
+
+/**
+ * A freestanding stainless 60 cm dishwasher in its space under the worktop, its front flush with the run's at
+ * `front` (facing +X): a dark control strip along the top of the door, a bar handle, a recessed kick plate.
+ */
+function Dishwasher({ front, z0, z1 }: { front: number; z0: number; z1: number }) {
+  const w = Math.min(DISHWASHER.w, z1 - z0 - 0.004);
+  const { h, d } = DISHWASHER;
+  const kick = 0.08;
+  const cx = front - d / 2;
+  const z = (z0 + z1) / 2;
+  return (
+    <group position={[cx, 0, z]}>
+      <mesh position={[0, kick + (h - kick) / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[d, h - kick, w]} />
+        <meshStandardMaterial color="#b9bcbe" metalness={0.75} roughness={0.32} />
+      </mesh>
+      <mesh position={[-0.03, kick / 2, 0]}>
+        <boxGeometry args={[d - 0.06, kick, w - 0.01]} />
+        <meshStandardMaterial color="#2a2c2f" roughness={0.6} />
+      </mesh>
+      <mesh position={[d / 2 + 0.002, h - 0.035, 0]}>
+        <boxGeometry args={[0.004, 0.05, w - 0.02]} />
+        <meshStandardMaterial color="#1b1d20" roughness={0.25} />
+      </mesh>
+      <mesh position={[d / 2 + 0.014, h - 0.1, 0]}>
+        <boxGeometry args={[0.02, 0.018, 0.34]} />
+        <meshStandardMaterial color="#d5d8da" metalness={0.85} roughness={0.2} />
       </mesh>
     </group>
   );
@@ -653,11 +753,13 @@ function PanelRadiator({
   position,
   length,
   height,
+  depth = 0.1,
   facing = 1,
 }: {
   position: [number, number, number];
   length: number;
   height: number;
+  depth?: number;
   facing?: 1 | -1;
 }) {
   const ribs = Math.round((length - 0.1) / 0.05) + 1;
@@ -666,17 +768,17 @@ function PanelRadiator({
   return (
     <group position={position}>
       <mesh castShadow>
-        <boxGeometry args={[0.1, height, length]} />
+        <boxGeometry args={[depth, height, length]} />
         <meshStandardMaterial color="#f4f4f2" roughness={0.5} metalness={0.1} />
       </mesh>
       {Array.from({ length: ribs }, (_, i) => (
-        <mesh key={i} position={[0.052 * facing, 0, ribStart + i * 0.05]}>
+        <mesh key={i} position={[(depth / 2 + 0.002) * facing, 0, ribStart + i * 0.05]}>
           <boxGeometry args={[0.012, height - 0.04, 0.03]} />
           <meshStandardMaterial color="#eceae6" roughness={0.55} />
         </mesh>
       ))}
       {/* thermostatic valve at the window end, where the pipes rise */}
-      <mesh position={[0.03 * facing, -height / 2 + 0.06, -(length / 2 - 0.02)]} rotation={[Math.PI / 2, 0, 0]}>
+      <mesh position={[(depth / 2 - 0.02) * facing, -height / 2 + 0.06, -(length / 2 - 0.02)]} rotation={[Math.PI / 2, 0, 0]}>
         <cylinderGeometry args={[0.032, 0.032, 0.07, 12]} />
         <meshStandardMaterial color="#f6f6f4" roughness={0.4} />
       </mesh>

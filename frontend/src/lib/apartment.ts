@@ -80,8 +80,10 @@ export type Fixture =
   /** A wall-hung toilet against a wall at z, facing −Z. */
   | { type: 'wc'; x: number; z: number }
   | { type: 'rollHolder'; x: number; y: number; z: number }
-  | { type: 'washer'; x: number; z: number }
-  | { type: 'radiator'; x: number; y: number; z: number; length: number; height: number; facing?: 1 | -1 }
+  /** A front-loading washer, its door facing −X, `x`/`z` the middle of its body; `dryer` stacks a dryer on it. */
+  | { type: 'washer'; x: number; z: number; dryer?: boolean }
+  /** A panel radiator on a wall along Z: `y` is its middle, `depth` how far it stands out from the wall (0.1 when left out). */
+  | { type: 'radiator'; x: number; y: number; z: number; length: number; height: number; depth?: number; facing?: 1 | -1 }
   /** A flush ceiling light that is not switched from outside: on by day, off after dark. */
   | { type: 'ceilingLight'; x: number; z: number };
 
