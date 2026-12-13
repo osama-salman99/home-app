@@ -1,6 +1,7 @@
 import { WALLS, WIDTH, DEPTH, wallBox } from './dimensions';
 import type { PlacedItem } from './types';
 import { fixtureBlocks } from './fixtureBlocks';
+import { END_ARM_INSET, END_ARM_W } from './solida';
 
 // Real furniture shouldn't touch — walls, skirting, and simple installation tolerance mean two
 // pieces (or a piece and a wall) need a little air between them. We require at least this gap;
@@ -27,6 +28,31 @@ export function itemPolygon(it: Pick<PlacedItem, 'x' | 'z' | 'w' | 'd' | 'rotati
     [hw, hd],
     [-hw, hd],
   ].map(([lx, lz]) => ({ x: it.x + lx * c + lz * s, z: it.z - lx * s + lz * c }));
+}
+
+/**
+ * The floor a piece really covers, for the spacing check: its rectangle, except the Solida corner, whose low arm
+ * starts in front of the back's rear face and so leaves a notch in that corner.
+ */
+function itemPolygons(it: PlacedItem): Poly[] {
+  if (it.shape !== 'solidaOrdered') return [itemPolygon(it)];
+  const t = (it.rotationDeg * Math.PI) / 180;
+  const c = Math.cos(t);
+  const s = Math.sin(t);
+  const m = it.mirrored ? -1 : 1;
+  // A part given in the sofa's own frame: where its centre is, and its size.
+  const part = (lx: number, lz: number, w: number, d: number) =>
+    itemPolygon({ x: it.x + m * lx * c + lz * s, z: it.z - m * lx * s + lz * c, w, d, rotationDeg: it.rotationDeg });
+  const armW = Math.min(END_ARM_W, it.w * 0.1);
+  return [
+    part(-armW / 2, 0, it.w - armW, it.d),
+    part((it.w - armW) / 2, END_ARM_INSET / 2, armW, it.d - END_ARM_INSET),
+  ];
+}
+
+/** Smallest gap between any part of one piece and any part of another. */
+function partsGap(a: Poly[], b: Poly[]): number {
+  return Math.min(...a.flatMap((p) => b.map((q) => polyGap(p, q))));
 }
 
 function wallPolygon(seg: (typeof WALLS)[number]): Poly {
@@ -171,14 +197,14 @@ function exemptPair(a: PlacedItem, b: PlacedItem): boolean {
 }
 
 export function findConflicts(items: PlacedItem[]): Conflict[] {
-  const polys = items.map(itemPolygon);
+  const polys = items.map(itemPolygons);
   const names = displayNames(items);
   const out: Conflict[] = [];
 
   for (let i = 0; i < items.length; i++) {
     for (let j = i + 1; j < items.length; j++) {
       if (exemptPair(items[i], items[j])) continue;
-      const g = polyGap(polys[i], polys[j]);
+      const g = partsGap(polys[i], polys[j]);
       if (g < CLEARANCE_CM - EPS) out.push({ a: names[i], b: names[j], kind: 'item', gapCm: g });
     }
     // vs walls — report the single closest offending wall for this item. Rugs meet walls by design
@@ -186,14 +212,14 @@ export function findConflicts(items: PlacedItem[]): Conflict[] {
     if (loosePlacement(items[i].shape as string)) continue;
     let wallMin = Infinity;
     for (const wp of WALL_POLYS) {
-      const g = polyGap(polys[i], wp);
+      const g = partsGap(polys[i], [wp]);
       if (g < wallMin) wallMin = g;
       if (wallMin <= 0) break;
     }
     if (wallMin < CLEARANCE_CM - EPS) out.push({ a: names[i], b: 'Wall', kind: 'wall', gapCm: wallMin });
     for (const fx of FIXTURE_POLYS) {
       if ((items[i].y ?? 0) >= fx.top) continue;
-      const g = polyGap(polys[i], fx.poly);
+      const g = partsGap(polys[i], [fx.poly]);
       if (g < CLEARANCE_CM - EPS) out.push({ a: names[i], b: fx.name, kind: 'fixture', gapCm: g });
     }
   }

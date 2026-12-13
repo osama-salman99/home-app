@@ -55,6 +55,12 @@ export function wallBox(seg: WallSegment, walls: WallSegment[] = WALLS) {
     : { x1: at - t / 2, x2: at + t / 2, z1: a, z2: b };
 }
 
+/**
+ * The outermost line of the wall at x ≈ 0: 0 unless that wall is thicker than the usual outer wall, when it
+ * stands out past it. Floor, ceiling and the building below reach to here.
+ */
+export const OUT_X0 = Math.min(0, ...WALLS.filter((w) => w.x1 === w.x2).map((w) => w.x1 - (w.t ?? PARTITION) / 2));
+
 export const DOOR_HEAD = A.doorHead;
 export const GLAZED_DOOR_HEIGHT = A.windowHead;
 export const WINDOW_SILL = A.windowSill;
@@ -65,13 +71,19 @@ export interface GlazedWindow {
   from: number;
   to: number;
   sill: number;
+  reveal: number;
+  t: number;
 }
+/** How far a window's frame sits back from the wall's room face, unless the apartment file says otherwise. */
+const WINDOW_REVEAL = 0.13;
 export const GLAZED_WINDOWS: GlazedWindow[] = A.windows.map((w) => ({
   axis: w.axis,
   at: w.at,
   from: w.from,
   to: w.to,
   sill: w.sill ?? WINDOW_SILL,
+  reveal: w.reveal ?? WINDOW_REVEAL,
+  t: w.t ?? EXTERIOR_WALL,
 }));
 
 /**
@@ -119,7 +131,7 @@ export const WINDOW_OPENINGS: Opening[] = GLAZED_WINDOWS.map((w) => ({
   from: w.from,
   to: w.to,
   headY: GLAZED_DOOR_HEIGHT,
-  t: EXTERIOR_WALL,
+  t: w.t,
 }));
 
 /**

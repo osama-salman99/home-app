@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
+import * as THREE from 'three';
 import { RoundedBox } from '@react-three/drei';
+import { END_ARM_INSET, END_ARM_W } from '../lib/solida';
 import { cmToM } from '../lib/units';
 import { boucle, cells, plinthColor, QUILT_GAP } from './upholstery';
 
@@ -12,8 +14,9 @@ import { boucle, cells, plinthColor, QUILT_GAP } from './upholstery';
  *
  *     20 arm | 80 seat | 80 seat | 110 lounge  =  290 wide,  170 deep
  *
- * so the side arm is at one end, the back turns the corner and runs down the outer face of the
- * lounge, and the lounge ends in a half-round tip of R55 (= half the 110 lounge width). The
+ * so the side arm is at one end, a LOW arm runs down the outer face of the lounge at the other, and the
+ * lounge ends in a half-round tip of R55 (= half the 110 lounge width). As delivered (photos, 2026-12-13): the
+ * back stops where the low arm begins, and the arm slopes down in a curve until it meets the seat. The
  * back-run band is 100 deep — 24 of upholstered back plus a 76 seat, as deep as the showroom photos
  * of the un-adjusted sofa show the seat.
  *
@@ -46,9 +49,13 @@ const ARM_W = 20;
 const WING_W = 110;
 /** Depth of the back-run band, upholstered back included. */
 const RUN_D = 100;
-/** Depth of the upholstered back frame, and the width of the back where it turns the corner. */
+/** Depth of the upholstered back frame. */
 const BACK_T = 24;
 const PLINTH_H = 5;
+/** Top of the low arm where it starts, as a fraction of overall height. */
+const END_ARM_RATIO = 64 / 75;
+/** Rounding of the low arm's edges. */
+const END_ARM_R = 5;
 /** Seat top as a fraction of overall height (42 on 75). */
 const SEAT_RATIO = 42 / 75;
 /** Diameter of a rolled back cushion. It rests ON the seat, in front of the back shell. */
@@ -98,6 +105,8 @@ function slab(
 
 /** How much finer Clara's grain is than the range's bouclé — see the fabric note above. */
 const WEAVE_REPEAT = 9;
+/** The same grain per metre, where a surface is mapped in metres. */
+const WEAVE_PER_M = 11;
 /**
  * The drum's side UVs run 0..1 right around a ~345 cm circumference against 0..1 up a ~37 cm
  * height, so the repeat has to be stretched by that ratio or the weave comes out as streaks.
@@ -150,17 +159,16 @@ export function SolidaSofa({
     const z1 = dCm / 2;
     /** Where the straight seat stops and the round tip takes over. */
     const tipZ = z1 - tipR;
-    /** Inboard edge of the back where it has turned the corner. */
-    const wingBackX = x1 - backT;
+    /** Inboard edge of the low arm, where the back stops. */
+    const wingBackX = x1 - Math.min(END_ARM_W, wCm * 0.1);
     /** Inboard edge of the lounge leg. */
     const wingX = x1 - wingW;
 
     const frames: Slab[] = [
-      // The back shell, full height across the whole width, and the same shell turning the corner
-      // down the +X face. Full height because that is what the sofa looks like from BEHIND — one
-      // smooth upholstered wall from plinth to top, with the loose bolsters only on the inside.
-      slab('back', x0, x1, PLINTH_H, hCm, z0, z0 + backT, 7),
-      slab('back-wing', wingBackX, x1, PLINTH_H, hCm, z0 + backT, tipZ, 7),
+      // The back shell, full height from the side arm to the low one. Full height because that is what
+      // the sofa looks like from BEHIND — one smooth upholstered wall from plinth to top, with the
+      // loose bolsters only on the inside.
+      slab('back', x0, wingBackX, PLINTH_H, hCm, z0, z0 + backT, 7),
       // The one arm: full height, rounded in plan and in elevation.
       slab('arm', x0, x0 + armW, PLINTH_H, hCm, z0, z0 + runD, armW / 2),
     ];
@@ -200,8 +208,8 @@ export function SolidaSofa({
     }
 
     // Rolled back cushions — thick loose bolsters standing on the seat against the shell, which is
-    // what the whole sofa reads as from the front. Segmented at the seat bays. They turn the corner
-    // as an L: the run's course carries on to the shell's inner face, the lounge's starts past it.
+    // what the whole sofa reads as from the front. Segmented at the seat bays. They run on to
+    // the low arm, which has none of its own.
     const rolls: Slab[] = [];
     const rollY: [number, number] = [seatTop - ROLL_SINK, seatTop - ROLL_SINK + rollD];
     const rollZ0 = z0 + backT;
@@ -220,21 +228,38 @@ export function SolidaSofa({
         ),
       );
     });
-    cells(Math.max(0, tipZ - (rollZ0 + rollD)), ROLL_CELL).forEach((c, i) => {
-      const cz = rollZ0 + rollD + c.at;
-      rolls.push(
-        slab(
-          `roll-wing-${i}`,
-          wingBackX - rollD,
-          wingBackX,
-          rollY[0],
-          rollY[1],
-          cz - c.size / 2 + QUILT_GAP / 2,
-          cz + c.size / 2 - QUILT_GAP / 2,
-          rollD / 2,
-        ),
-      );
+
+    // The low arm down the outer face of the lounge: level at first, then curving down to the seat where the
+    // round tip takes over. Drawn as its side profile (depth across, height up) and extruded to its width.
+    const r = END_ARM_R;
+    const armZ0 = z0 + END_ARM_INSET + r;
+    const armZ1 = tipZ - r;
+    const armTop = hCm * END_ARM_RATIO - r;
+    const level = armZ0 + (armZ1 - armZ0) * 0.2;
+    const side = new THREE.Shape();
+    side.moveTo(cmToM(armZ0), cmToM(PLINTH_H + r));
+    side.lineTo(cmToM(armZ0), cmToM(armTop));
+    side.lineTo(cmToM(level), cmToM(armTop));
+    side.bezierCurveTo(
+      cmToM(level + (armZ1 - level) * 0.55), cmToM(armTop),
+      cmToM(armZ1), cmToM(seatTop + (armTop - seatTop) * 0.45),
+      cmToM(armZ1), cmToM(seatTop - r),
+    );
+    side.lineTo(cmToM(armZ1), cmToM(PLINTH_H + r));
+    side.closePath();
+    const endArmW = x1 - wingBackX - 2 * r;
+    const endArm = new THREE.ExtrudeGeometry(side, {
+      depth: cmToM(endArmW),
+      bevelEnabled: true,
+      bevelSize: cmToM(r),
+      bevelThickness: cmToM(r),
+      bevelSegments: 5,
+      curveSegments: 24,
     });
+    // The profile's across becomes the sofa's depth, the extrusion its width, centred on the arm's own middle.
+    endArm.translate(0, 0, -cmToM(endArmW) / 2);
+    endArm.rotateY(-Math.PI / 2);
+    const endArmX = ((x1 + wingBackX) / 2) * (mirrored ? -1 : 1);
 
     // Base: a recessed plinth per footprint, plus a round one under the tip. It is set back from
     // every *exposed* face — the front of the run, the inboard face of the lounge — so the sofa
@@ -249,7 +274,7 @@ export function SolidaSofa({
         x1 - INSET,
         0,
         PLINTH_H,
-        z0 + INSET,
+        z0 + END_ARM_INSET + INSET,
         tipR > 1 ? tipZ : z1 - INSET,
         0.5,
       ),
@@ -280,6 +305,8 @@ export function SolidaSofa({
       plinths: plinths.map(flip),
       drums: drums.map(flip),
       roundPlinth: roundPlinth ? flip(roundPlinth) : null,
+      endArm,
+      endArmX: cmToM(endArmX),
     };
   }, [wCm, dCm, hCm, mirrored]);
 
@@ -291,6 +318,15 @@ export function SolidaSofa({
     if (!map) return null;
     const t = map.clone();
     t.repeat.set(WEAVE_REPEAT * DRUM_ASPECT, WEAVE_REPEAT);
+    t.needsUpdate = true;
+    return t;
+  }, [map]);
+
+  // The extruded arm carries its UVs in metres, not 0..1 per face, so it needs its own repeat.
+  const armMap = useMemo(() => {
+    if (!map) return null;
+    const t = map.clone();
+    t.repeat.set(WEAVE_PER_M, WEAVE_PER_M);
     t.needsUpdate = true;
     return t;
   }, [map]);
@@ -315,6 +351,9 @@ export function SolidaSofa({
 
   return (
     <group>
+      <mesh geometry={geo.endArm} position={[geo.endArmX, 0, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color={color} map={armMap ?? undefined} roughness={0.95} metalness={0} />
+      </mesh>
       {geo.plinths.map((p) => (
         <mesh key={p.key} position={p.position} castShadow receiveShadow>
           <boxGeometry args={p.args} />

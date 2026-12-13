@@ -15,6 +15,7 @@ import {
   CEILING_HEIGHT,
   DOOR_HEAD,
   IN_X0,
+  OUT_X0,
   IN_X1,
   IN_Z0,
   IN_Z1,
@@ -110,7 +111,7 @@ export function kitchenDims(): DimLine[] {
 /** Overall interior width and depth, drawn clear of the building. */
 export const OVERALL: DimLine[] = [
   { axis: 'x', at: -0.62, from: IN_X0, to: IN_X1, kind: 'overall' },
-  { axis: 'z', at: -0.62, from: IN_Z0, to: IN_Z1, kind: 'overall' },
+  { axis: 'z', at: OUT_X0 - 0.62, from: IN_Z0, to: IN_Z1, kind: 'overall' },
 ];
 
 /**
@@ -128,7 +129,7 @@ export function facadeChain(): DimLine[] {
   const north = GLAZED_WINDOWS.filter((w) => w.axis === 'x').sort((a, b) => a.from - b.from);
   push('x', -0.26, [IN_X0, ...north.flatMap((w) => [w.from, w.to]), IN_X1]);
   const west = GLAZED_WINDOWS.filter((w) => w.axis === 'z').sort((a, b) => a.from - b.from);
-  push('z', -0.26, [IN_Z0, ...west.flatMap((w) => [w.from, w.to]), IN_Z1]);
+  push('z', OUT_X0 - 0.26, [IN_Z0, ...west.flatMap((w) => [w.from, w.to]), IN_Z1]);
   return out;
 }
 

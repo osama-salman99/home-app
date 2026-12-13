@@ -4,10 +4,10 @@ import { Html } from '@react-three/drei';
 import {
   WALLS,
   wallBox,
-  EXTERIOR_WALL,
   WALL_THICKNESS,
   CEILING_HEIGHT,
   WIDTH,
+  OUT_X0,
   DEPTH,
   GLAZED_WINDOWS,
   GLAZED_DOOR_HEIGHT,
@@ -44,14 +44,11 @@ function wallMesh(seg: (typeof WALLS)[number], key: number, texture: THREE.Textu
   );
 }
 
-/** How far the frame's room face sits back from the wall's room face: the reveal a sofa can tuck into. */
-const WINDOW_REVEAL = 0.13;
-
 /** A punched window (glass pane + dark frame) in either a wall along X (axis 'x') or one along Z
  * (axis 'z'). Sits from the sill up to GLAZED_DOOR_HEIGHT; the wall header above is drawn as a
  * lintel. A window that reaches the floor is a French window with a Juliet railing outside. As in the photos:
- * a dark bronze frame set 13 cm back from the room face of the wall, one pane wide, a transom at 1.25 m, the
- * light above it an opening sash with its lever handle on the bottom rail. */
+ * a dark bronze frame set back from the room face of the wall (`reveal`, room a sofa can tuck into), one pane
+ * wide, a transom at 1.25 m, the light above it an opening sash with its lever handle on the bottom rail. */
 function GlazedWindowMesh({ win }: { win: GlazedWindow }) {
   const frameColor = '#2f2a25';
   const transomY = 1.25;
@@ -64,10 +61,11 @@ function GlazedWindowMesh({ win }: { win: GlazedWindow }) {
   const h = head - sill;
   const midRun = (win.from + win.to) / 2;
   const midY = (sill + head) / 2;
-  // Local +z is the room side in both orientations. The frame is 80 deep, its room face WINDOW_REVEAL behind
+  // Local +z is the room side in both orientations. The frame is 80 deep, its room face `reveal` behind
   // the wall's room face.
+  const { t, reveal } = win;
   const fd = 0.08;
-  const fz = EXTERIOR_WALL / 2 - WINDOW_REVEAL - fd / 2;
+  const fz = t / 2 - reveal - fd / 2;
   const hasTransom = transomY > sill + 0.3 && transomY < head - 0.3;
   // Position + orientation depend on which wall the window is in.
   const pos: [number, number, number] = win.axis === 'x' ? [midRun, 0, win.at] : [win.at, 0, midRun];
@@ -142,18 +140,18 @@ function GlazedWindowMesh({ win }: { win: GlazedWindow }) {
         </>
       )}
       {/* spandrel below the sill */}
-      <mesh position={[0, sill / 2, -WINDOW_REVEAL / 2]}>
-        <boxGeometry args={[w, sill, EXTERIOR_WALL - WINDOW_REVEAL]} />
+      <mesh position={[0, sill / 2, -reveal / 2]}>
+        <boxGeometry args={[w, sill, t - reveal]} />
         <meshStandardMaterial color="#e9e6df" roughness={0.85} />
       </mesh>
       {hasSillBoard && (
-        <mesh position={[0, sill, EXTERIOR_WALL / 2 - WINDOW_REVEAL / 2 + 0.04]} castShadow receiveShadow>
-          <boxGeometry args={[w + 0.06, 0.04, WINDOW_REVEAL + 0.08]} />
+        <mesh position={[0, sill, t / 2 - reveal / 2 + 0.04]} castShadow receiveShadow>
+          <boxGeometry args={[w + 0.06, 0.04, reveal + 0.08]} />
           <meshStandardMaterial color="#f4f2ec" roughness={0.6} />
         </mesh>
       )}
       {!hasSillBoard && (
-        <group position={[0, 0, -EXTERIOR_WALL / 2 - 0.02]}>
+        <group position={[0, 0, -t / 2 - 0.02]}>
           {[1.02, 0.68, 0.34].map((y, i) => (
             <mesh key={i} position={[0, y, 0]}>
               <boxGeometry args={[w - 0.02, 0.03, 0.03]} />
@@ -216,7 +214,7 @@ export function ApartmentShell() {
   const oakFloor = useMemo(() => {
     const scale = (src: THREE.Texture) => {
       const t = src.clone();
-      t.repeat.set(WIDTH / OAK_TILE_M.w, DEPTH / OAK_TILE_M.d);
+      t.repeat.set((WIDTH - OUT_X0) / OAK_TILE_M.w, DEPTH / OAK_TILE_M.d);
       t.needsUpdate = true;
       return t;
     };
@@ -232,8 +230,8 @@ export function ApartmentShell() {
   return (
     <group>
       {/* oak floor under the whole flat; the tiled rooms lie on top of it */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[WIDTH / 2, 0, DEPTH / 2]} receiveShadow>
-        <planeGeometry args={[WIDTH, DEPTH]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[(WIDTH + OUT_X0) / 2, 0, DEPTH / 2]} receiveShadow>
+        <planeGeometry args={[WIDTH - OUT_X0, DEPTH]} />
         {/* Satin-matte with a shallow emboss: a soft sheen near the window but no mirror
             reflection, and a surface texture that is felt rather than seen. */}
         <meshStandardMaterial
@@ -265,10 +263,10 @@ export function ApartmentShell() {
       {showCeiling && (
         <mesh
           rotation={[Math.PI / 2, 0, 0]}
-          position={[WIDTH / 2, CEILING_HEIGHT, DEPTH / 2]}
+          position={[(WIDTH + OUT_X0) / 2, CEILING_HEIGHT, DEPTH / 2]}
           receiveShadow
         >
-          <planeGeometry args={[WIDTH, DEPTH]} />
+          <planeGeometry args={[WIDTH - OUT_X0, DEPTH]} />
           <meshStandardMaterial color="#f2efe9" roughness={0.95} />
         </mesh>
       )}

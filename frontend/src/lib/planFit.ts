@@ -1,4 +1,4 @@
-import { DEPTH, WIDTH } from './dimensions';
+import { DEPTH, OUT_X0, WIDTH } from './dimensions';
 
 /**
  * How Plan view frames the drawing in a given canvas — one pure function, because two things have to
@@ -72,7 +72,7 @@ export function planFrame(
   opts: { dims: boolean; plate: boolean; stripPx?: number; barPx?: number },
 ): PlanFrame {
   const p = pads(opts.dims);
-  const spanX = WIDTH + p.w + p.e;
+  const spanX = WIDTH - OUT_X0 + p.w + p.e;
   const spanZ = DEPTH + p.n + p.s;
   // The fit itself: the whole padded drawing, as large as the canvas allows. Nothing below may
   // reduce it.
@@ -104,11 +104,11 @@ export function planFrame(
   return {
     zoom,
     focus: [
-      WIDTH / 2 + (p.e - p.w) / 2 + shiftX,
+      (WIDTH + OUT_X0) / 2 + (p.e - p.w) / 2 + shiftX,
       0,
       DEPTH / 2 + (p.s - p.n) / 2 + shiftZ,
     ],
-    bounds: { xLo: -p.w, xHi: WIDTH + p.e, zLo: -p.n, zHi: DEPTH + p.s },
+    bounds: { xLo: OUT_X0 - p.w, xHi: WIDTH + p.e, zLo: -p.n, zHi: DEPTH + p.s },
     plate,
   };
 }

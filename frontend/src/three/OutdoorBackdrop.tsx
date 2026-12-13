@@ -3,7 +3,7 @@ import { useLoader } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Instances, Instance } from '@react-three/drei';
 import { mergeBufferGeometries } from 'three-stdlib';
-import { WIDTH, DEPTH } from '../lib/dimensions';
+import { WIDTH, DEPTH, OUT_X0 } from '../lib/dimensions';
 import { APARTMENT } from '../lib/apartment';
 import {
   makeRenderFacadeTexture,
@@ -343,17 +343,17 @@ function BuildingBelow() {
   const texFront = useMemo(() => makeWindowFacadeTexture(6, 5), []);
   const texSide = useMemo(() => makeWindowFacadeTexture(6, 8), []);
   const faces: { pos: [number, number, number]; rot: [number, number, number]; w: number; tex: THREE.Texture }[] = [
-    { pos: [WIDTH / 2, cy, -0.03], rot: [0, Math.PI, 0], w: WIDTH, tex: texFront }, // front (window side)
-    { pos: [WIDTH / 2, cy, DEPTH + 0.03], rot: [0, 0, 0], w: WIDTH, tex: texFront }, // back
-    { pos: [-0.03, cy, DEPTH / 2], rot: [0, -Math.PI / 2, 0], w: DEPTH, tex: texSide }, // left
+    { pos: [(WIDTH + OUT_X0) / 2, cy, -0.03], rot: [0, Math.PI, 0], w: WIDTH - OUT_X0, tex: texFront }, // front (window side)
+    { pos: [(WIDTH + OUT_X0) / 2, cy, DEPTH + 0.03], rot: [0, 0, 0], w: WIDTH - OUT_X0, tex: texFront }, // back
+    { pos: [OUT_X0 - 0.03, cy, DEPTH / 2], rot: [0, -Math.PI / 2, 0], w: DEPTH, tex: texSide }, // left
     { pos: [WIDTH + 0.03, cy, DEPTH / 2], rot: [0, Math.PI / 2, 0], w: DEPTH, tex: texSide }, // right
   ];
   return (
     // Shift the whole building down 8 cm so its top face never coincides with the flat's floor
     // at y=0 (that coincidence was the z-fighting flicker).
     <group position={[0, -0.08, 0]}>
-      <mesh position={[WIDTH / 2, cy, DEPTH / 2]} receiveShadow>
-        <boxGeometry args={[WIDTH, h, DEPTH]} />
+      <mesh position={[(WIDTH + OUT_X0) / 2, cy, DEPTH / 2]} receiveShadow>
+        <boxGeometry args={[WIDTH - OUT_X0, h, DEPTH]} />
         <meshStandardMaterial color="#cbc4b6" roughness={0.85} />
       </mesh>
       {faces.map((f, i) => (

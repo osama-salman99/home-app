@@ -33,6 +33,10 @@ export interface WindowSpec {
   to: number;
   /** Sill height; a sill under 25 cm is a French window with a railing outside, a higher one gets a sill board. */
   sill?: number;
+  /** How far the frame sits back from the wall's room face; 13 cm when left out. */
+  reveal?: number;
+  /** Thickness of the wall it is in, when that is not the usual outer wall. */
+  t?: number;
 }
 
 export interface DoorSpec {
