@@ -51,8 +51,10 @@ export interface DoorSpec {
   /** The front door: walk mode starts one step inside it. */
   entrance?: boolean;
   /**
-   * The door leaf, slightly ajar: hinge at (hx, hz), turned `rot` radians about Y. The leaf runs along its own
-   * +X, so its tip lands at (hx + w·cos rot, hz − w·sin rot). Without a leaf the opening stays open.
+   * The door leaf, drawn slightly ajar: hinge at (hx, hz), turned `rot` radians about Y. The leaf runs along its
+   * own +X, so its tip lands at (hx + w·cos rot, hz − w·sin rot): that says which jamb it hangs on and which way
+   * it opens (lib/doorSwing.ts). Drawn shut, it opens to the face of the wall it lies in. Without a leaf the
+   * opening stays open.
    */
   leaf?: { hx: number; hz: number; rot: number; w?: number; sliding?: boolean };
 }

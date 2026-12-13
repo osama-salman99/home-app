@@ -12,6 +12,8 @@ check that everything fits before you buy it. Built for someone furnishing a hom
 - **Furniture at real size:** add pieces from a product catalogue (with their real sizes, finishes and prices) or
   from basic shapes, then drag, rotate, resize and recolour them. Real 3D models are used where the catalogue has
   them. Snap to grid (5 cm steps, 15 degree turns) and undo are built in.
+- **Doors that open:** click a door to open it 45 degrees, 90 degrees, then as far as walls and furniture let it;
+  one more click closes it.
 - **Clash warnings:** pieces that overlap, or stand closer to each other or to a wall than a small minimum gap, are
   counted in the top bar.
 - **Measuring tape** on the plan, snapping to wall faces, plus optional room dimensions, wall thicknesses, room

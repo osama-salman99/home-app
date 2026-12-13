@@ -9,7 +9,7 @@ import { END_ARM_INSET, END_ARM_W } from './solida';
 export const CLEARANCE_CM = 0.5;
 
 type Pt = { x: number; z: number }; // centimetres, apartment space
-type Poly = Pt[]; // convex, 4 corners
+export type Poly = Pt[]; // convex, 4 corners
 
 const EPS = 1e-4;
 
@@ -30,24 +30,34 @@ export function itemPolygon(it: Pick<PlacedItem, 'x' | 'z' | 'w' | 'd' | 'rotati
   ].map(([lx, lz]) => ({ x: it.x + lx * c + lz * s, z: it.z - lx * s + lz * c }));
 }
 
+/** How deep each run of the corner wardrobe stands out from its wall, doors and handles included (cm). */
+const PAX_RUN_D = 63;
+
 /**
- * The floor a piece really covers, for the spacing check: its rectangle, except the Solida corner, whose low arm
- * starts in front of the back's rear face and so leaves a notch in that corner.
+ * The floor a piece really covers, as one or more rectangles: its own, except the Solida corner, whose low arm
+ * starts in front of the back's rear face and so leaves a notch in that corner, and the corner wardrobe, an L.
  */
-function itemPolygons(it: PlacedItem): Poly[] {
-  if (it.shape !== 'solidaOrdered') return [itemPolygon(it)];
+export function itemFootprint(it: PlacedItem): Poly[] {
   const t = (it.rotationDeg * Math.PI) / 180;
   const c = Math.cos(t);
   const s = Math.sin(t);
-  const m = it.mirrored ? -1 : 1;
-  // A part given in the sofa's own frame: where its centre is, and its size.
+  // A part given in the piece's own frame: where its centre is, and its size.
   const part = (lx: number, lz: number, w: number, d: number) =>
-    itemPolygon({ x: it.x + m * lx * c + lz * s, z: it.z - m * lx * s + lz * c, w, d, rotationDeg: it.rotationDeg });
-  const armW = Math.min(END_ARM_W, it.w * 0.1);
-  return [
-    part(-armW / 2, 0, it.w - armW, it.d),
-    part((it.w - armW) / 2, END_ARM_INSET / 2, armW, it.d - END_ARM_INSET),
-  ];
+    itemPolygon({ x: it.x + lx * c + lz * s, z: it.z - lx * s + lz * c, w, d, rotationDeg: it.rotationDeg });
+  if (it.shape === 'solidaOrdered') {
+    const m = it.mirrored ? -1 : 1;
+    const armW = Math.min(END_ARM_W, it.w * 0.1);
+    return [
+      part((-m * armW) / 2, 0, it.w - armW, it.d),
+      part((m * (it.w - armW)) / 2, END_ARM_INSET / 2, armW, it.d - END_ARM_INSET),
+    ];
+  }
+  if (it.shape === 'paxCorner') {
+    const runW = Math.min(PAX_RUN_D, it.w);
+    const runD = Math.min(PAX_RUN_D, it.d);
+    return [part(0, (runD - it.d) / 2, it.w, runD), part((runW - it.w) / 2, 0, runW, it.d)];
+  }
+  return [itemPolygon(it)];
 }
 
 /** Smallest gap between any part of one piece and any part of another. */
@@ -87,6 +97,14 @@ const FIXTURE_POLYS = fixtureBlocks().map((b) => ({
   ] as Poly,
 }));
 
+/** What can stop a door: every wall and fitted fixture, with the heights it fills (cm). */
+export function doorBlockers(): { poly: Poly; y0: number; y1: number }[] {
+  return [
+    ...WALL_POLYS.map((poly) => ({ poly, y0: 0, y1: Infinity })),
+    ...FIXTURE_POLYS.map((f) => ({ poly: f.poly, y0: 0, y1: f.top })),
+  ];
+}
+
 function projectRange(poly: Poly, ax: number, az: number) {
   let min = Infinity;
   let max = -Infinity;
@@ -99,7 +117,7 @@ function projectRange(poly: Poly, ax: number, az: number) {
 }
 
 /** Separating-axis test for two convex polygons. */
-function intersects(a: Poly, b: Poly): boolean {
+export function intersects(a: Poly, b: Poly): boolean {
   for (const poly of [a, b]) {
     for (let i = 0; i < poly.length; i++) {
       const p = poly[i];
@@ -197,7 +215,7 @@ function exemptPair(a: PlacedItem, b: PlacedItem): boolean {
 }
 
 export function findConflicts(items: PlacedItem[]): Conflict[] {
-  const polys = items.map(itemPolygons);
+  const polys = items.map(itemFootprint);
   const names = displayNames(items);
   const out: Conflict[] = [];
 

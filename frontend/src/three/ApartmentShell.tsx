@@ -15,7 +15,7 @@ import {
   ROOM_LABELS,
   WALL_LABELS,
   SOLID_VOIDS,
-  DOORS,
+  SLIDING_DOORS,
   DOOR_OPENINGS,
   WINDOW_OPENINGS,
   TILE_FLOORS,
@@ -24,6 +24,7 @@ import {
 } from '../lib/dimensions';
 import { OAK_TILE_M, sharedTextures } from '../lib/textures';
 import { FixedFixtures } from './FixedFixtures';
+import { HingedDoors } from './HingedDoors';
 import { Later } from './buildTurns';
 import { SIGHT_SKIN } from './SensorSight';
 import { useLayoutStore } from '../state/layoutStore';
@@ -170,32 +171,22 @@ function GlazedWindowMesh({ win }: { win: GlazedWindow }) {
   );
 }
 
-/** A hinged door leaf, slightly ajar: a plain white flush door with a chrome handle. */
-function DoorLeafMesh({ door }: { door: DoorLeaf }) {
-  const { hx, hz, w, rot, sliding } = door;
-  const h = sliding ? 2.1 : 2.05;
-  // A sliding door sits on a track roughly centred on the divider; it lives in its own opening
-  // (no wall behind), so it needs only a hair of offset — a big offset made it read as a slab
-  // stuck proud of the wall.
-  const depthOffset = sliding ? 0.02 : 0;
+/** A sliding door leaf: a plain white flush door with a flush pull. */
+function SlidingDoorMesh({ door }: { door: DoorLeaf }) {
+  const { hx, hz, w, rot } = door;
+  const h = 2.1;
+  // It sits on a track roughly centred on the divider and lives in its own opening (no wall behind), so it needs
+  // only a hair of offset — a big offset made it read as a slab stuck proud of the wall.
   return (
-    <group position={[hx + depthOffset, 0, hz]} rotation={[0, rot, 0]}>
+    <group position={[hx + 0.02, 0, hz]} rotation={[0, rot, 0]}>
       <mesh position={[w / 2, h / 2, 0]} castShadow receiveShadow>
         <boxGeometry args={[w, h, 0.04]} />
         <meshStandardMaterial color="#f0ede6" roughness={0.55} />
       </mesh>
-      {/* handle: a flush pull for the slider, a lever for a hinged leaf */}
-      {sliding ? (
-        <mesh position={[w - 0.12, 1.05, 0.03]}>
-          <boxGeometry args={[0.02, 0.28, 0.02]} />
-          <meshStandardMaterial color="#b9bcc0" metalness={0.7} roughness={0.3} />
-        </mesh>
-      ) : (
-        <mesh position={[w - 0.09, 1.05, 0.05]} castShadow>
-          <boxGeometry args={[0.12, 0.03, 0.03]} />
-          <meshStandardMaterial color="#b9bcc0" metalness={0.7} roughness={0.3} />
-        </mesh>
-      )}
+      <mesh position={[w - 0.12, 1.05, 0.03]}>
+        <boxGeometry args={[0.02, 0.28, 0.02]} />
+        <meshStandardMaterial color="#b9bcc0" metalness={0.7} roughness={0.3} />
+      </mesh>
     </group>
   );
 }
@@ -317,9 +308,10 @@ export function ApartmentShell() {
       ))}
 
       {!hideWalls &&
-        DOORS.map((d, i) => (
-          <DoorLeafMesh key={i} door={d} />
+        SLIDING_DOORS.map((d, i) => (
+          <SlidingDoorMesh key={i} door={d} />
         ))}
+      {!hideWalls && <HingedDoors />}
 
       {/* The sight view redraws what is in here as lines; the walls around it stay as they are. */}
       <group name={SIGHT_SKIN}>

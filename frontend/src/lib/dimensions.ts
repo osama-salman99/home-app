@@ -91,28 +91,17 @@ export const GLAZED_WINDOWS: GlazedWindow[] = A.windows.map((w) => ({
   t: w.t ?? EXTERIOR_WALL,
 }));
 
-/**
- * Door leaves. `hx`/`hz` is the HINGE and `rot` orients the leaf, which extends along the group's local +X: a
- * leaf tip therefore lands at `(hx + w·cos rot, hz − w·sin rot)`. Closed means the tip sits on the opening's
- * other jamb, so `rot` must be within ±90° of that direction; get the sign wrong and the leaf is drawn on the
- * far side of the hinge, across the wall it is supposed to fill.
- */
+/** Sliding door leaves: `hx`/`hz` is the end the leaf runs from, along the group's local +X once turned by `rot`.
+ * Hinged ones are worked out in lib/doorSwing.ts. */
 export interface DoorLeaf {
   hx: number;
   hz: number;
   w: number;
   rot: number;
-  sliding?: boolean;
 }
-export const DOORS: DoorLeaf[] = A.doors
-  .filter((d): d is DoorSpec & { leaf: NonNullable<DoorSpec['leaf']> } => !!d.leaf)
-  .map((d) => ({
-    hx: d.leaf.hx,
-    hz: d.leaf.hz,
-    w: d.leaf.w ?? d.to - d.from,
-    rot: d.leaf.rot,
-    sliding: d.leaf.sliding,
-  }));
+export const SLIDING_DOORS: DoorLeaf[] = A.doors.flatMap((d) =>
+  d.leaf?.sliding ? [{ hx: d.leaf.hx, hz: d.leaf.hz, w: d.leaf.w ?? d.to - d.from, rot: d.leaf.rot }] : [],
+);
 
 export interface Opening {
   axis: 'x' | 'z';

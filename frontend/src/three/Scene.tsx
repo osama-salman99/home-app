@@ -145,7 +145,8 @@ function TestCamBridge() {
   const camera = useThree((s) => s.camera);
   const controls = useThree((s) => s.controls);
   const gl = useThree((s) => s.gl);
-  (window as unknown as { __cam: unknown }).__cam = { camera, controls, gl };
+  const scene = useThree((s) => s.scene);
+  (window as unknown as { __cam: unknown }).__cam = { camera, controls, gl, scene };
   return null;
 }
 

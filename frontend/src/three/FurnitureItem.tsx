@@ -22,6 +22,10 @@ const GROUND = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
 const IS_PHONE = isPhoneViewport();
 
+/** Marks a piece for the doors: a click beside a door is for the piece standing there, unless it is a rug. */
+const PIECE = { piece: true };
+const IS_RUG = /rug$/i;
+
 /**
  * Is this click meant to extend the selection? ⌘ on a Mac, Ctrl elsewhere — the platform's own
  * "add to selection" chord, the same one Finder and Explorer use.
@@ -165,6 +169,7 @@ export const FurnitureItem = memo(function FurnitureItem({ item }: { item: Place
     <Later weight={1}>
       <group
         ref={setRef}
+        userData={IS_RUG.test(item.shape) ? undefined : PIECE}
         position={[cmToM(item.x), cmToM(item.y ?? 0), cmToM(item.z)]}
         rotation={[0, THREE.MathUtils.degToRad(item.rotationDeg), 0]}
         onClick={(e) => {
