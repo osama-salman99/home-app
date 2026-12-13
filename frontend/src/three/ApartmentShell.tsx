@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Html } from '@react-three/drei';
 import {
   WALLS,
+  wallBox,
   WALL_THICKNESS,
   CEILING_HEIGHT,
   WIDTH,
@@ -28,15 +29,12 @@ import { useLayoutStore } from '../state/layoutStore';
 
 // World-space helper: the plan's (x, z) in meters map directly to Three's (x, z); y is up.
 function wallMesh(seg: (typeof WALLS)[number], key: number, texture: THREE.Texture) {
-  const isVertical = Math.abs(seg.x1 - seg.x2) < 1e-6;
-  const length = isVertical ? Math.abs(seg.z2 - seg.z1) : Math.abs(seg.x2 - seg.x1);
-  if (length < 0.01) return null;
-  const midX = (seg.x1 + seg.x2) / 2;
-  const midZ = (seg.z1 + seg.z2) / 2;
-  // Walls carry their own thickness: thick outer walls, thin partitions.
-  const t = seg.t ?? WALL_THICKNESS;
-  const w = isVertical ? t : length + t;
-  const d = isVertical ? length + t : t;
+  const b = wallBox(seg);
+  if (Math.max(b.x2 - b.x1, b.z2 - b.z1) < 0.01) return null;
+  const midX = (b.x1 + b.x2) / 2;
+  const midZ = (b.z1 + b.z2) / 2;
+  const w = b.x2 - b.x1;
+  const d = b.z2 - b.z1;
   return (
     <mesh key={key} position={[midX, CEILING_HEIGHT / 2, midZ]} castShadow receiveShadow>
       <boxGeometry args={[w, CEILING_HEIGHT, d]} />

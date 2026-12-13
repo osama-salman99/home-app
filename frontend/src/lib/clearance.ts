@@ -1,4 +1,4 @@
-import { WALLS, WALL_THICKNESS, WIDTH, DEPTH } from './dimensions';
+import { WALLS, WIDTH, DEPTH, wallBox } from './dimensions';
 import type { PlacedItem } from './types';
 import { fixtureBlocks } from './fixtureBlocks';
 
@@ -29,14 +29,13 @@ export function itemPolygon(it: Pick<PlacedItem, 'x' | 'z' | 'w' | 'd' | 'rotati
   ].map(([lx, lz]) => ({ x: it.x + lx * c + lz * s, z: it.z - lx * s + lz * c }));
 }
 
-function wallPolygon(seg: { x1: number; z1: number; x2: number; z2: number; t?: number }): Poly {
-  const t = (seg.t ?? WALL_THICKNESS) / 2;
-  // Segments are axis-aligned; pad both ends by half-thickness to match the rendered wall boxes
-  // (which extend length by WALL_THICKNESS to close corners).
-  const xmin = (Math.min(seg.x1, seg.x2) - t) * 100;
-  const xmax = (Math.max(seg.x1, seg.x2) + t) * 100;
-  const zmin = (Math.min(seg.z1, seg.z2) - t) * 100;
-  const zmax = (Math.max(seg.z1, seg.z2) + t) * 100;
+function wallPolygon(seg: (typeof WALLS)[number]): Poly {
+  // The same box the 3D view draws: corners closed, jambs at the opening's real edge.
+  const b = wallBox(seg);
+  const xmin = b.x1 * 100;
+  const xmax = b.x2 * 100;
+  const zmin = b.z1 * 100;
+  const zmax = b.z2 * 100;
   return [
     { x: xmin, z: zmin },
     { x: xmax, z: zmin },
