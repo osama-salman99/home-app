@@ -18,13 +18,11 @@ import org.springframework.test.web.servlet.MockMvc;
  * back to the app shows the planner as it was left. The colour stylesheet is kept by the phone only when asked for
  * with the release in the address; without it it keeps no-store, as does the API.
  */
-@SpringBootTest(properties = {"SSO_SIGNING_KEY=" + PageCacheTest.KEY, "management.server.port=0",
+@SpringBootTest(properties = {"management.server.port=0",
         "spring.datasource.url=jdbc:h2:mem:page-cache-test",
         "osmosis.auth.lookup-url=http://127.0.0.1:9/api/me"})
 @AutoConfigureMockMvc
 class PageCacheTest {
-
-    static final String KEY = "page-cache-test-key";
 
     @Autowired private MockMvc mvc;
 

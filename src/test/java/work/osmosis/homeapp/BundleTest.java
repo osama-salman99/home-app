@@ -20,13 +20,11 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /** The hashed script and stylesheet the page loads are kept by the phone; the page itself never is. */
 @SpringBootTest(properties = {
-        "SSO_SIGNING_KEY=" + BundleTest.KEY, "management.server.port=0",
+        "management.server.port=0",
         "spring.datasource.url=jdbc:h2:mem:bundle-test"
 })
 @AutoConfigureMockMvc
 class BundleTest {
-
-    static final String KEY = "bundle-test-signing-key-0123456789";
 
     @Autowired
     MockMvc mvc;

@@ -12,6 +12,7 @@ import com.jayway.jsonpath.JsonPath;
 import eu.osmosis.auth.core.SsoCookie;
 import jakarta.servlet.http.Cookie;
 import org.hamcrest.Matchers;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -19,20 +20,35 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
  * The flat is data, not code: the page gets its apartment file and the site's addresses from the server, which
  * hands out a made-up sample flat until the owner stores theirs, and sends sign-in to the site's own sign-in page.
  */
-@SpringBootTest(properties = {"SSO_SIGNING_KEY=" + SiteTest.KEY, "management.server.port=0",
-        "spring.datasource.url=jdbc:h2:mem:site-test", "osmosis.auth.lookup-url=http://127.0.0.1:9/api/me",
+@SpringBootTest(properties = {"management.server.port=0",
+        "spring.datasource.url=jdbc:h2:mem:site-test",
         "HOME_CONTROL_URL=https://lights.example.test"})
 @AutoConfigureMockMvc
 @DirtiesContext
 class SiteTest {
 
     static final String KEY = "site-test-key";
+
+    /** The sign-in service: it checks each cookie against KEY and answers the owner's as the owner. */
+    static final FakeAuthServer AUTH = FakeAuthServer.start(KEY);
+
+    @DynamicPropertySource
+    static void lookup(DynamicPropertyRegistry registry) {
+        registry.add("osmosis.auth.lookup-url", AUTH::url);
+    }
+
+    @AfterAll
+    static void stop() {
+        AUTH.close();
+    }
 
     @Autowired private MockMvc mvc;
 

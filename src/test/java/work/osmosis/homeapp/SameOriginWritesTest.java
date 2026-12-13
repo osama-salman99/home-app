@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import eu.osmosis.auth.core.SsoCookie;
 import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -15,20 +16,37 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /** With the login, only the planner page itself may change a design; another site's page may not. */
-@SpringBootTest(properties = {"SSO_SIGNING_KEY=test-signing-key", "management.server.port=0",
+@SpringBootTest(properties = {"management.server.port=0",
         "spring.datasource.url=jdbc:h2:mem:same-origin-test"})
 @AutoConfigureMockMvc
 class SameOriginWritesTest {
+
+    static final String KEY = "test-signing-key";
+
+    /** The sign-in service: it checks each cookie against KEY and answers the owner's as the owner. */
+    static final FakeAuthServer AUTH = FakeAuthServer.start(KEY);
+
+    @DynamicPropertySource
+    static void lookup(DynamicPropertyRegistry registry) {
+        registry.add("osmosis.auth.lookup-url", AUTH::url);
+    }
+
+    @AfterAll
+    static void stop() {
+        AUTH.close();
+    }
 
     @Autowired
     MockMvc mvc;
 
     final Cookie signedIn = new Cookie(SsoCookie.NAME,
-            SsoCookie.mint("test-signing-key", "owner", System.currentTimeMillis() / 1000 + 3600));
+            TestCookies.v1(KEY, "owner", TestCookies.inAnHour()));
 
     MockHttpServletRequestBuilder save() {
         return put("/api/designs/999999999").cookie(signedIn).contentType(MediaType.APPLICATION_JSON).content("{}");

@@ -45,7 +45,7 @@ spring:
 osmosis:
   auth:
     # The privilege prefix: home:view (the flat's address and aerial photo), home:edit (saving designs
-    # and the flat's own files). The site's domain (BASE_DOMAIN) and owner (ADMIN_USERNAME) are required;
+    # and the flat's own files). The site's domain (BASE_DOMAIN) is required;
     # the sign-in page is https://auth.<domain>/ unless osmosis.auth.url names another.
     service: home
     public-paths: /**

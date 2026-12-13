@@ -11,21 +11,36 @@ import com.jayway.jsonpath.JsonPath;
 import eu.osmosis.auth.core.SsoCookie;
 import jakarta.servlet.http.Cookie;
 import org.hamcrest.Matchers;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** Opening asks one question: who is this, which designs are there, and (for the owner) the default one itself. */
-@SpringBootTest(properties = {"SSO_SIGNING_KEY=" + StartTest.KEY, "management.server.port=0",
-        "spring.datasource.url=jdbc:h2:mem:start-test",
-        "osmosis.auth.lookup-url=http://127.0.0.1:9/api/me"})
+@SpringBootTest(properties = {"management.server.port=0",
+        "spring.datasource.url=jdbc:h2:mem:start-test"})
 @AutoConfigureMockMvc
 class StartTest {
 
     static final String KEY = "start-test-key";
+
+    /** The sign-in service: it checks each cookie against KEY and answers the owner's as the owner. */
+    static final FakeAuthServer AUTH = FakeAuthServer.start(KEY);
+
+    @DynamicPropertySource
+    static void lookup(DynamicPropertyRegistry registry) {
+        registry.add("osmosis.auth.lookup-url", AUTH::url);
+    }
+
+    @AfterAll
+    static void stop() {
+        AUTH.close();
+    }
 
     @Autowired private MockMvc mvc;
 

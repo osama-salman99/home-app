@@ -23,11 +23,9 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
  * calls. auth-core refuses to start a service with an undeclared endpoint; this walks the running app's
  * handler mappings as well, so the list of what is public, and what needs which privilege, is pinned here
  * and a change to it shows up as a failing test, not as a quiet change in who can see the flat.
- *
- * <p>Same properties as {@link OwnerWithoutOsmosisAuthTest}, so both run on one application context.
  */
-@SpringBootTest(properties = {"SSO_SIGNING_KEY=" + OwnerWithoutOsmosisAuthTest.KEY, "management.server.port=0",
-        "spring.datasource.url=jdbc:h2:mem:owner-test", "osmosis.auth.lookup-url=http://127.0.0.1:1/api/me"})
+@SpringBootTest(properties = {"management.server.port=0", "spring.datasource.url=jdbc:h2:mem:endpoints-test",
+        "osmosis.auth.lookup-url=http://127.0.0.1:1/api/me"})
 @AutoConfigureMockMvc
 class EndpointDeclarationsTest {
 

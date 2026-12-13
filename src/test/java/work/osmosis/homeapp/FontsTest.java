@@ -18,13 +18,11 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /** The page loads its fonts from here, never from Google, and the font files may be kept for a year. */
 @SpringBootTest(properties = {
-        "SSO_SIGNING_KEY=" + FontsTest.KEY, "management.server.port=0",
+        "management.server.port=0",
         "spring.datasource.url=jdbc:h2:mem:fonts-test"
 })
 @AutoConfigureMockMvc
 class FontsTest {
-
-    static final String KEY = "fonts-test-signing-key-0123456789";
 
     @Autowired
     MockMvc mvc;

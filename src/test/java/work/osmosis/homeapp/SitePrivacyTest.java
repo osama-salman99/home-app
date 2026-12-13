@@ -10,6 +10,7 @@ import eu.osmosis.auth.core.SsoCookie;
 import jakarta.servlet.http.Cookie;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -17,6 +18,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
@@ -24,13 +27,26 @@ import org.springframework.test.web.servlet.MockMvc;
  * flat's name, its exact position or facing, or the buildings around it; only a visitor holding home:view gets
  * those, from an address no shared cache keeps.
  */
-@SpringBootTest(properties = {"SSO_SIGNING_KEY=" + SitePrivacyTest.KEY, "management.server.port=0",
-        "spring.datasource.url=jdbc:h2:mem:site-privacy-test", "osmosis.auth.lookup-url=http://127.0.0.1:9/api/me"})
+@SpringBootTest(properties = {"management.server.port=0",
+        "spring.datasource.url=jdbc:h2:mem:site-privacy-test"})
 @AutoConfigureMockMvc
 @DirtiesContext
 class SitePrivacyTest {
 
     static final String KEY = "site-privacy-test-key";
+
+    /** The sign-in service: it checks each cookie against KEY and answers the owner's as the owner. */
+    static final FakeAuthServer AUTH = FakeAuthServer.start(KEY);
+
+    @DynamicPropertySource
+    static void lookup(DynamicPropertyRegistry registry) {
+        registry.add("osmosis.auth.lookup-url", AUTH::url);
+    }
+
+    @AfterAll
+    static void stop() {
+        AUTH.close();
+    }
 
     /** A made-up flat with a made-up place, given more precisely than a stranger may see. */
     static final String FLAT = """

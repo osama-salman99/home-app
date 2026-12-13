@@ -35,13 +35,13 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * saving. Someone with {@code home:view} reads the private parts; only {@code home:edit} changes designs.
  * Each test uses its own name, because the app remembers the sign-in service's answer for 15 seconds.
  */
-@SpringBootTest(properties = {"SSO_SIGNING_KEY=" + GuestAccessTest.KEY, "management.server.port=0",
+@SpringBootTest(properties = {"management.server.port=0",
         "spring.datasource.url=jdbc:h2:mem:guest-test"})
 @AutoConfigureMockMvc
 class GuestAccessTest {
 
     static final String KEY = "guest-test-key";
-    static final FakeAuthServer AUTH = FakeAuthServer.start();
+    static final FakeAuthServer AUTH = FakeAuthServer.start(KEY);
 
     @DynamicPropertySource
     static void lookup(DynamicPropertyRegistry registry) {

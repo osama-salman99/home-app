@@ -6,7 +6,6 @@ import eu.osmosis.auth.core.SsoCookieAuthFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -35,21 +34,15 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
  * {@code home:edit} (a guest) gets a 403 in auth-core's shape instead: {@code {"error":"no access"}}
  * when they hold nothing in this app, {@code {"error":"forbidden"}} otherwise.
  *
- * <p>The cookie filter is auth-core's, given auth-core's own privilege lookup, so the owner is decided
- * from the cookie alone and a guest's privileges come from the sign-in service, exactly as on the main chain.
+ * <p>The cookie filter is auth-core's, given auth-core's own privilege lookup, so whether the cookie is real,
+ * whether it is the owner's and what a guest holds are all the sign-in service's answer, exactly as on the main
+ * chain. The app holds no signing key and no owner's name of its own.
  * The method annotations ({@link DesignController}) are checked again by auth-core before each call.
  */
 @Configuration
 public class DesignSecurityConfig {
 
     static final String[] PROTECTED = {"/api/designs", "/api/designs/**", "/api/default-design"};
-
-    @Value("${SSO_SIGNING_KEY:}")
-    private String ssoKey;
-
-    // The same owner name auth-core's own chain uses, read the same way.
-    @Value("${osmosis.auth.username:${ADMIN_USERNAME:}}")
-    private String adminUsername;
 
     @Bean
     @Order(2)
@@ -62,7 +55,7 @@ public class DesignSecurityConfig {
                         // Everything that changes something needs home:edit.
                         .anyRequest().access((authentication, context) ->
                                 new AuthorizationDecision(Privileges.has(authentication.get(), DesignController.EDIT))))
-                .addFilterBefore(new SsoCookieAuthFilter(ssoKey, adminUsername, osmosisPrivilegeLookup),
+                .addFilterBefore(new SsoCookieAuthFilter(osmosisPrivilegeLookup),
                         UsernamePasswordAuthenticationFilter.class)
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
@@ -71,7 +64,7 @@ public class DesignSecurityConfig {
                 // in play, which is the treatment the layout API already gets. SameOriginWrites
                 // refuses a write sent from any other site's page instead.
                 .csrf(csrf -> csrf.disable())
-                // No session to create: every request re-proves itself with the signed SSO cookie.
+                // No session to create: every request re-proves itself with the SSO cookie.
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
         return http.build();
     }
