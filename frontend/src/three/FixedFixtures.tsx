@@ -814,7 +814,7 @@ function BathroomMirror({ x, y, z, w, h }: { x: number; y: number; z: number; w:
 /**
  * One panel radiator, every radiator in the flat built from it so they cannot drift apart.
  *
- * `depth` is wall to front. Its convector panels (a deep one, like the living room's, is three: a type 33, as in
+ * `depth` is the wall to the furthest point (the front ribs), as the radiator was measured. Its convector panels (a deep one, like the living room's, is three: a type 33, as in
  * the photos) stand off the wall on dark brackets, open on top so the grey fins show between the white panels.
  * The front panel carries vertical ribs every 50 with a 35 margin at each end, so a longer radiator simply gets
  * more of them. A thermostatic valve hangs off the top of the +z end, its pipes running down to the floor.
@@ -840,9 +840,12 @@ function PanelRadiator({
   const ribStart = -((ribs - 1) * 0.05) / 2;
   const panels = depth >= 0.18 ? 3 : depth >= 0.12 ? 2 : 1;
   const pitch = 0.052; // one panel plus its fins
-  const body = Math.min(depth - 0.02, panels * pitch);
+  const ribT = 0.006;
+  // `depth` is measured wall to the furthest point, which is the front ribs: the panels end just behind them.
+  const front = depth / 2 - ribT;
+  const body = Math.min(depth - ribT - 0.02, panels * pitch);
   const back = -depth / 2; // the wall
-  const bodyBack = depth / 2 - body;
+  const bodyBack = front - body;
   const panelT = 0.018;
   // x of each panel's middle, front panel last; fins sit behind each panel
   const panelX = Array.from({ length: panels }, (_, i) => bodyBack + (i + 1) * (body / panels) - panelT / 2);
@@ -868,8 +871,8 @@ function PanelRadiator({
         </mesh>
       ))}
       {Array.from({ length: ribs }, (_, i) => (
-        <mesh key={i} position={[(depth / 2 + 0.002) * f, 0, ribStart + i * 0.05]}>
-          <boxGeometry args={[0.006, height - 0.04, 0.03]} />
+        <mesh key={i} position={[(front + ribT / 2) * f, 0, ribStart + i * 0.05]}>
+          <boxGeometry args={[ribT, height - 0.04, 0.03]} />
           <meshStandardMaterial color="#eceae6" roughness={0.55} />
         </mesh>
       ))}
