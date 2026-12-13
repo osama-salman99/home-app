@@ -28,10 +28,12 @@ export const IN_Z1 = A.interior.z1;
 /** Straight wall runs with door/window gaps already cut out. Centrelines, metres. */
 export const WALLS: WallSegment[] = A.walls;
 
+const OPENINGS = [...A.doors, ...A.windows];
+
 /**
  * The solid box a wall segment fills, in metres. An end that runs into another wall is carried on by half the
- * wall's thickness so corners and T-junctions close; an end standing free (the jamb of a window or a door) stops
- * where the segment says, so the opening keeps its real width.
+ * wall's thickness so corners and T-junctions close; the jamb of a window or a door stops where the segment says,
+ * even with another wall right beside it, so the opening keeps its real width.
  */
 export function wallBox(seg: WallSegment, walls: WallSegment[] = WALLS) {
   const t = seg.t ?? PARTITION;
@@ -48,8 +50,11 @@ export function wallBox(seg: WallSegment, walls: WallSegment[] = WALLS) {
   const [lo, hi] = along === 'x' ? [Math.min(seg.x1, seg.x2), Math.max(seg.x1, seg.x2)] : [Math.min(seg.z1, seg.z2), Math.max(seg.z1, seg.z2)];
   const at = along === 'x' ? seg.z1 : seg.x1;
   const pt = (v: number): [number, number] => (along === 'x' ? [v, at] : [at, v]);
-  const a = lo - (meetsWall(...pt(lo)) ? t / 2 : 0);
-  const b = hi + (meetsWall(...pt(hi)) ? t / 2 : 0);
+  const isJamb = (v: number) =>
+    OPENINGS.some((o) => o.axis === along && Math.abs(o.at - at) < 0.01 && (Math.abs(o.from - v) < 0.001 || Math.abs(o.to - v) < 0.001));
+  const carriesOn = (v: number) => !isJamb(v) && meetsWall(...pt(v));
+  const a = lo - (carriesOn(lo) ? t / 2 : 0);
+  const b = hi + (carriesOn(hi) ? t / 2 : 0);
   return along === 'x'
     ? { x1: a, x2: b, z1: at - t / 2, z2: at + t / 2 }
     : { x1: at - t / 2, x2: at + t / 2, z1: a, z2: b };
