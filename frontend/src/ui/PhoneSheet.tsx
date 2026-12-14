@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
  * The phone's bottom sheet: slides up over the lower part of the view, with a grabber, a title and a close
  * button. The view above stays visible and keeps drawing, so a switch flipped in the sheet shows at once.
  * It closes on the close button, a tap anywhere above it, Escape, or a drag down on its top. Reduced motion
- * fades instead of sliding.
+ * fades instead of sliding. On a phone on its side it is a panel at the right edge instead, by the thumb, put away
+ * with a drag to the right.
  */
 export function PhoneSheet({
   open,
@@ -23,7 +24,7 @@ export function PhoneSheet({
   const [shown, setShown] = useState(open);
   const [closing, setClosing] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ y0: number; dy: number; id: number } | null>(null);
+  const drag = useRef<{ from: number; by: number; id: number; side: boolean } | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -51,18 +52,19 @@ export function PhoneSheet({
 
   if (!shown) return null;
 
-  // Drag the top of the sheet down to put it away: it follows the finger, and past 80px (or a quick flick)
+  // Drag the top of the sheet down (the side panel: to the right) to put it away: it follows the finger, and past 80px (or a quick flick)
   // it closes; short of that it springs back.
   const onDown = (e: React.PointerEvent) => {
-    drag.current = { y0: e.clientY, dy: 0, id: e.pointerId };
+    const side = window.innerWidth > window.innerHeight;
+    drag.current = { from: side ? e.clientX : e.clientY, by: 0, id: e.pointerId, side };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     sheetRef.current?.classList.add('dragging');
   };
   const onMove = (e: React.PointerEvent) => {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
-    d.dy = Math.max(0, e.clientY - d.y0);
-    sheetRef.current?.style.setProperty('--drag', `${d.dy}px`);
+    d.by = Math.max(0, (d.side ? e.clientX : e.clientY) - d.from);
+    sheetRef.current?.style.setProperty('--drag', `${d.by}px`);
   };
   const onUp = (e: React.PointerEvent) => {
     const d = drag.current;
@@ -70,7 +72,7 @@ export function PhoneSheet({
     drag.current = null;
     const el = sheetRef.current;
     el?.classList.remove('dragging');
-    if (d.dy > 80) {
+    if (d.by > 80) {
       onClose();
     } else {
       el?.style.setProperty('--drag', '0px');

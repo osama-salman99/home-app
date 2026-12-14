@@ -34,7 +34,14 @@ import { BathroomCeilingLight } from './FixedFixtures';
 import { prepareSharedTextures } from '../lib/textures';
 import { frameKey, frameLive, saveFrame } from '../lib/firstFrame';
 import { preloadShownModels } from './FurnitureItem';
-import { planFrame, PLAN_BAR_PHONE_PX, PLATE_STRIP_PHONE_PX } from '../lib/planFit';
+import {
+  planFrame,
+  PLAN_BAR_PHONE_PX,
+  PLAN_SIDE_END_PX,
+  PLAN_SIDE_START_PX,
+  PLATE_SIDE_PHONE_PX,
+  PLATE_STRIP_PHONE_PX,
+} from '../lib/planFit';
 import { BuildTurns, buildPending, Later } from './buildTurns';
 import { guardNewRenderer, onViewLost } from '../lib/gpuSafety';
 
@@ -156,6 +163,9 @@ function TestCamBridge() {
  * turned 180° from this, entrance up; the owner asked for both apps to match.)
  */
 const PLAN_UP: [number, number, number] = [0, 0, -1];
+/** A phone on its side: the plan stays put on the glass as the phone turns, so its windows are on the screen's left.
+    Screen right is +Z and screen up is +X. */
+const PLAN_UP_SIDE: [number, number, number] = [1, 0, 0];
 
 /**
  * Top-down plan.
@@ -176,9 +186,16 @@ function PlanRig({ isTransforming }: { isTransforming: boolean }) {
   const setPlanPlate = useLayoutStore((s) => s.setPlanPlate);
   const cam = useRef<THREE.OrthographicCamera>(null);
 
-  const frame = planFrame(size.width, size.height, {
+  const card = showDimensions || showWallDims || showAreas;
+  const side = isPhoneViewport() && size.width > size.height;
+  const frame = side ? planFrame(size.height, size.width, {
     dims: showDimensions,
-    plate: showDimensions || showWallDims || showAreas,
+    plate: false,
+    topPx: PLAN_SIDE_START_PX + (card ? PLATE_SIDE_PHONE_PX : 0),
+    barPx: PLAN_SIDE_END_PX,
+  }) : planFrame(size.width, size.height, {
+    dims: showDimensions,
+    plate: card,
     // The phone's strip is taller than the desktop's and floats 66 px up, clear of the Plan/3D
     // switch — so it needs a bigger reserve, not none at all.
     stripPx: isPhoneViewport() ? PLATE_STRIP_PHONE_PX : undefined,
@@ -193,7 +210,7 @@ function PlanRig({ isTransforming }: { isTransforming: boolean }) {
     if (!cam.current) return;
     cam.current.zoom = zoom;
     cam.current.updateProjectionMatrix();
-  }, [zoom]);
+  }, [zoom, side]);
 
   // Re-frame when the fit changes (a resize, or a layer being toggled): OrbitControls owns the target
   // once the user has dragged, so without this the view keeps the old, now-wrong centre.
@@ -207,7 +224,7 @@ function PlanRig({ isTransforming }: { isTransforming: boolean }) {
     c.object.zoom = zoom;
     c.object.updateProjectionMatrix();
     c.update();
-  }, [focus[0], focus[2], zoom]);
+  }, [focus[0], focus[2], zoom, side]);
 
   /**
    * Keep the drawing on screen without limiting how far you can travel across it.
@@ -227,13 +244,14 @@ function PlanRig({ isTransforming }: { isTransforming: boolean }) {
     const c = controls.current as unknown as { target: THREE.Vector3; object: THREE.OrthographicCamera } | null;
     if (!c) return;
     const z = c.object.zoom || zoom;
-    // Screen right is +x and screen up is −z (see PLAN_UP), so width bounds x and height bounds z.
+    // Screen right is +x and screen up is −z (see PLAN_UP), so width bounds x and height bounds z; on a phone on
+    // its side it is the other way round (PLAN_UP_SIDE).
     const span = (lo: number, hi: number, visible: number, framed: number) => {
       const half = visible / 2 - PAN_SLACK;
       return lo + half > hi - half ? ([framed, framed] as const) : ([lo + half, hi - half] as const);
     };
-    const [xLo, xHi] = span(bounds.xLo, bounds.xHi, size.width / z, focus[0]);
-    const [zLo, zHi] = span(bounds.zLo, bounds.zHi, size.height / z, focus[2]);
+    const [xLo, xHi] = span(bounds.xLo, bounds.xHi, (side ? size.height : size.width) / z, focus[0]);
+    const [zLo, zHi] = span(bounds.zLo, bounds.zHi, (side ? size.width : size.height) / z, focus[2]);
     const x = THREE.MathUtils.clamp(c.target.x, xLo, xHi);
     const zt = THREE.MathUtils.clamp(c.target.z, zLo, zHi);
     if (x === c.target.x && zt === c.target.z) return;
@@ -244,17 +262,19 @@ function PlanRig({ isTransforming }: { isTransforming: boolean }) {
 
   return (
     <>
+      {/* key: the controls read which way is up once, when they are made. */}
       <OrthographicCamera
+        key={side ? 'plan-cam-side' : 'plan-cam'}
         ref={cam}
         makeDefault
         position={[focus[0], 30, focus[2]]}
         zoom={zoom}
-        up={PLAN_UP}
+        up={side ? PLAN_UP_SIDE : PLAN_UP}
         near={0.1}
         far={100}
       />
       <OrbitControls
-        key="plan"
+        key={side ? 'plan-side' : 'plan'}
         ref={controls}
         makeDefault
         target={focus}

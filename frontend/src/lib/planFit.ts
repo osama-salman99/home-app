@@ -41,6 +41,16 @@ export const PLATE_STRIP_PHONE_PX = 140;
  */
 export const PLAN_BAR_PHONE_PX = 110;
 
+/**
+ * A phone on its side turns the plan with it: the windows stay at the phone's own top, now on the left, so the
+ * flat's long side lies along the screen's and the drawing comes out nearly twice as large. What has to stay clear is
+ * then at its two ends: the notch on the left (with the heights card under the header, when it is on) and the
+ * column of buttons at the right edge.
+ */
+export const PLAN_SIDE_START_PX = 62;
+export const PLATE_SIDE_PHONE_PX = 190;
+export const PLAN_SIDE_END_PX = 114;
+
 export interface PlanFrame {
   /** Pixels per metre — the orthographic camera's zoom. */
   zoom: number;
@@ -69,7 +79,7 @@ function pads(dims: boolean) {
 export function planFrame(
   canvasW: number,
   canvasH: number,
-  opts: { dims: boolean; plate: boolean; stripPx?: number; barPx?: number },
+  opts: { dims: boolean; plate: boolean; stripPx?: number; barPx?: number; topPx?: number },
 ): PlanFrame {
   const p = pads(opts.dims);
   const spanX = WIDTH - OUT_X0 + p.w + p.e;
@@ -99,7 +109,10 @@ export function planFrame(
     plate === 'side' ? PLATE_PX : plate === 'over' && opts.plate ? Math.min(PLATE_COMPACT_PX, spareW) : 0;
   const shiftX = clearedX / 2 / zoom;
   const bottomPx = plate === 'strip' ? stripPx : (opts.barPx ?? 0);
-  const shiftZ = Math.min(bottomPx, spareH) / 2 / zoom;
+  // Room kept free at both ends: each gets its share when there is less spare than the two together want.
+  const topPx = opts.topPx ?? 0;
+  const share = Math.min(1, spareH / Math.max(1, bottomPx + topPx));
+  const shiftZ = ((bottomPx - topPx) * share) / 2 / zoom;
 
   return {
     zoom,

@@ -3432,3 +3432,143 @@ input[type='range']::-moz-range-thumb {
     display: none;
   }
 }
+
+/* ---------- a phone on its side ---------- */
+
+/* The same phone layout, read on the left and tapped on the right, where the right thumb is: the header one line
+   high, the dock a column at the right edge with Plan/3D lowest, the sheets a panel at that edge. The plan turns with
+   the phone (PLAN_UP_SIDE in three/Scene.tsx). Last in the file, so it wins over the upright rules. */
+@media (orientation: landscape) and (min-width: 560px) and (max-width: 1000px) and (max-height: 480px) {
+  html .mobile-app {
+    --dock-y: 10px;
+    --edge-l: max(16px, env(safe-area-inset-left));
+    --edge-r: max(12px, env(safe-area-inset-right));
+    --edge-b: max(12px, env(safe-area-inset-bottom));
+  }
+  .m-header {
+    min-height: 44px;
+    padding: 0 var(--edge-r) 0 var(--edge-l);
+  }
+  .m-title {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 14px;
+    padding: 0 6px;
+  }
+  .m-dock {
+    left: auto;
+    right: var(--edge-r);
+    bottom: var(--edge-b);
+    flex-direction: column;
+    gap: 8px;
+  }
+  .m-viewtoggle {
+    order: 4;
+    flex-direction: column;
+    border-radius: 22px;
+  }
+  .m-viewtoggle button {
+    min-width: 0;
+    width: 46px;
+    min-height: 42px;
+    padding: 0;
+    border-radius: 20px;
+  }
+  .m-viewtoggle button::before {
+    inset: -1px -3px;
+  }
+  .m-viewtoggle button:first-child::before {
+    left: -3px;
+    top: -3px;
+  }
+  .m-viewtoggle button:last-child::before {
+    right: -3px;
+    bottom: -3px;
+  }
+  .m-measure {
+    margin-left: 0;
+  }
+  /* Beside the column, on its lowest line; the chips share the foot of the plan. */
+  .m-undo {
+    left: auto;
+    right: calc(var(--edge-r) + 64px);
+    bottom: var(--edge-b);
+  }
+  .mobile-app .m-selected,
+  .m-measure-chip {
+    left: calc((100% + var(--edge-l) - var(--edge-r) - 60px) / 2);
+    bottom: var(--edge-b);
+    max-width: 420px;
+  }
+  .mobile-app .sensor-timeline {
+    left: var(--edge-l);
+    width: min(560px, calc(100% - var(--edge-l) - var(--edge-r) - 72px));
+    transform: none;
+  }
+  /* The heights and areas: a card at the left, where the plan keeps room for it (lib/planFit.ts). */
+  .mobile-app .dim-heights {
+    top: 8px;
+    right: auto;
+    bottom: auto;
+    left: var(--edge-l);
+    width: 180px;
+    max-height: calc(100% - 16px);
+    overflow: hidden;
+    padding: 7px 9px;
+    gap: 1px;
+  }
+  .mobile-app .dim-legend,
+  .mobile-app .dim-areas-total {
+    display: none;
+  }
+  .m-viewport:has(.dim-heights) .sensor-timeline {
+    left: calc(var(--edge-l) + 190px);
+    width: min(560px, calc(100% - var(--edge-l) - var(--edge-r) - 262px));
+  }
+  .p-sheet {
+    left: auto;
+    top: 0;
+    width: calc(min(390px, 50%) + env(safe-area-inset-right));
+    max-height: none;
+    padding: 0 max(16px, env(safe-area-inset-right)) 0 16px;
+    border-radius: 24px 0 0 24px;
+    border-top: 0;
+    border-left: 1px solid var(--border);
+    transform: translateX(var(--drag));
+    animation-name: panel-in;
+  }
+  .p-sheet.closing {
+    animation-name: panel-out;
+  }
+  .p-sheet-grab {
+    visibility: hidden;
+  }
+  .p-sheet-body {
+    flex: 1 1 auto;
+    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+  /* Close sits in the lower right corner, under the thumb. */
+  .p-sheet-close {
+    position: fixed;
+    right: var(--edge-r);
+    bottom: var(--edge-b);
+    z-index: 1;
+    width: 48px;
+    height: 48px;
+    margin: 0;
+    border: 1px solid var(--border);
+    background: var(--hud);
+    color: var(--text);
+    box-shadow: 0 6px 22px var(--shadow);
+  }
+  .p-sheet-close svg {
+    background: none;
+  }
+}
+@keyframes panel-in { from { transform: translateX(100%); } }
+@keyframes panel-out { to { transform: translateX(100%); } }
+@media (orientation: landscape) and (max-height: 480px) and (prefers-reduced-motion: reduce) {
+  .p-sheet { animation-name: sheet-fade-in; }
+  .p-sheet.closing { animation-name: sheet-fade-out; }
+}
