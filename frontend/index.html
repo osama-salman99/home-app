@@ -53,21 +53,6 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     <link rel="preload" href="/fonts/inter-v20-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/fonts/jetbrains-mono-v24-latin.woff2" as="font" type="font/woff2" crossorigin>
     <style>@font-face { font-family: 'Space Grotesk'; src: url('/fonts/space-grotesk-v22-latin.woff2') format('woff2'); font-weight: 500 700; font-display: optional; } @font-face { font-family: 'Inter'; src: url('/fonts/inter-v20-latin.woff2') format('woff2'); font-weight: 400 800; font-display: optional; } @font-face { font-family: 'JetBrains Mono'; src: url('/fonts/jetbrains-mono-v24-latin.woff2') format('woff2'); font-weight: 400 500; font-display: optional; }</style>
-    <!-- Version badge fallback styling for tablet and desktop. The shared osmosis-badge.js script provides
-         styling for all screens, but add a fallback to ensure visibility on browsers and tablets. -->
-    <style>
-      @media not (display-mode:standalone){
-        #osmosis-ver{position:fixed;left:0;bottom:0;z-index:2147483000;
-          margin:env(safe-area-inset-bottom, 0px) 0 0 0;
-          padding:2px 5px;border-top-right-radius:4px;background:#fff;border-top:1px solid rgba(0,0,0,.12);
-          border-right:1px solid rgba(0,0,0,.12);box-shadow:0 -1px 3px rgba(0,0,0,.06);
-          font:600 10px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.02em;
-          color:#116329}
-        #osmosis-ver.stale{color:#d1242f}
-        @media (prefers-color-scheme:dark){#osmosis-ver{background:#161B22;border-top-color:rgba(255,255,255,.14);
-          border-right-color:rgba(255,255,255,.14);box-shadow:none;color:#3fb950}#osmosis-ver.stale{color:#f87171}}
-      }
-    </style>
   </head>
   <body>
     <div id="root"></div>
