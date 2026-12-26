@@ -25,42 +25,44 @@ export function ShoppingListPanel() {
   }
 
   return (
-    <div className="panel-section">
-      <table className="shopping-table">
-        <thead>
-          <tr>
-            <th>Item</th>
-            <th>W×D×H cm</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((i) => (
-            <tr key={i.id} onClick={() => select(i.id)}>
-              <td>
-                <span
-                  style={{
-                    display: 'inline-block',
-                    width: 8,
-                    height: 8,
-                    borderRadius: '50%',
-                    background: i.colorHex,
-                    marginRight: 6,
-                  }}
-                />
-                {i.name}
-              </td>
-              <td>
-                {Math.round(i.w)}×{Math.round(i.d)}×{Math.round(i.h)}
-              </td>
-              <td></td>
+    <>
+      <div className="panel-section shopping">
+        <table className="shopping-table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>W×D×H cm</th>
+              <th></th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-      <button className="btn" style={{ width: '100%', marginTop: 12 }} onClick={download}>
+          </thead>
+          <tbody>
+            {items.map((i) => (
+              <tr key={i.id} onClick={() => select(i.id)}>
+                <td>
+                  <span
+                    style={{
+                      display: 'inline-block',
+                      width: 8,
+                      height: 8,
+                      borderRadius: '50%',
+                      background: i.colorHex,
+                      marginRight: 6,
+                    }}
+                  />
+                  {i.name}
+                </td>
+                <td>
+                  {Math.round(i.w)}×{Math.round(i.d)}×{Math.round(i.h)}
+                </td>
+                <td></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <button className="btn list-export" onClick={download}>
         Export CSV
       </button>
-    </div>
+    </>
   );
 }

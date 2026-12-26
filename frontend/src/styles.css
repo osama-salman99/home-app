@@ -3,18 +3,24 @@
      brightest thing on screen. The one accent is Home's own colour from /brand.css (its icon's pastel
      blue): the lit button, the selection, the highlights. */
 
-  /* Three surfaces, each a visible step (about 1.25:1) from the one below: the page (--bg, also the bars
-     and side panels), a card on it, and what is raised over everything (sheets, menus, floating buttons),
-     with a lit top edge and a shadow. A field inside a card is a well: the page's depth again. */
+  /* Three surfaces, each a visible step (about 1.25:1) from the one below, by its fill alone, never by an outline:
+     the page (--bg, also the bars and side panels), a card on it, and what is raised over everything (sheets,
+     menus, floating buttons), with a lit top edge and a shadow. A field inside a card is a well: the page's depth
+     again. A button on a card is a tint of the text's own colour, so it works on any of them. */
   --bg: #14171c;
   --card: #252b34;
   --well: #171b21;
-  --line: #3d4552;
   --raised: #2a313b;
-  --raised-edge: #4a5463;
-  /* A tile or a button on a raised surface. */
-  --fill: #38404c;
-  --fill-line: #525c6b;
+  /* A tile or a list on a raised surface. */
+  --fill: #3a424f;
+  --tint: rgba(232, 234, 237, 0.12);
+  --tint-2: rgba(232, 234, 237, 0.2);
+  /* The hairline between two rows of one card: the only line there is. */
+  --hair: rgba(232, 234, 237, 0.12);
+  /* A thing drawn quietly: a slider's track, a sheet's grab bar. */
+  --quiet: #5b6676;
+  /* The lit part of a neutral switch. */
+  --thumb: #4d5767;
   --lit: inset 0 1px 0 rgba(255, 255, 255, 0.09);
 
   --text: #e8eaed;
@@ -30,6 +36,9 @@
   --on-accent: #0b1824;
   --ok: #6ec98a;
   --bad: #e8837a;
+  /* A notice or a delete button: a tint of the red, and the red as text on it. */
+  --bad-soft: color-mix(in srgb, var(--bad) 16%, transparent);
+  --bad-strong: #f0968e;
 
   --font-display: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
   --font-body: 'Inter', 'Segoe UI', system-ui, sans-serif;
@@ -38,9 +47,11 @@
   /* The chrome that floats over the 3D view, the faint fills on panels, and the shadows
      — named so the light theme below can swap them in one place. */
   --lift: 255, 255, 255;
-  --hud: rgba(42, 49, 59, 0.95);
+  --hud: #2a313b;
   --shadow: rgba(0, 0, 0, 0.45);
   --float: var(--lit), 0 1px 2px var(--shadow), 0 8px 24px var(--shadow);
+  /* Under a card on the page: none by night, where the lighter fill does it. */
+  --rest: none;
   --viewport: #05070a;
 
   /* Five sizes: a unit or a label under an icon, everything read, a row's name or a button, the title, a
@@ -50,10 +61,12 @@
   --f-m: 15px;
   --f-l: 17px;
   --f-xl: 20px;
-  /* Three corners, and the capsule for a state, a switch or a round button. */
-  --r-s: 8px;
-  --r-m: 12px;
-  --r-l: 28px;
+  /* Three corners: what sits inside a card (a field, a pressed row), a card, a sheet or menu. Every button,
+     switch and search field is a capsule or a circle. */
+  --r-s: 14px;
+  --r-m: 24px;
+  --r-l: 32px;
+  --r-cap: 999px;
   /* Pressed, a small change of state, a panel or sheet arriving; leaving is quicker (ui/useLinger.ts and
      ui/PhoneSheet.tsx wait for --t-out before taking the thing away). */
   --t-press: 100ms;
@@ -73,12 +86,14 @@
   :root {
     --bg: #e9e6df;
     --card: #ffffff;
-    --well: #efece6;
-    --line: #c2bcb0;
+    --well: #ece8e1;
     --raised: #ffffff;
-    --raised-edge: #c2bcb0;
-    --fill: #e9e6df;
-    --fill-line: #c2bcb0;
+    --fill: #ebe8e1;
+    --tint: rgba(60, 45, 30, 0.11);
+    --tint-2: rgba(60, 45, 30, 0.18);
+    --hair: rgba(60, 45, 30, 0.13);
+    --quiet: #c2bcb0;
+    --thumb: #ffffff;
     --lit: inset 0 1px 0 #ffffff;
 
     --text: #1c1f24;
@@ -93,10 +108,13 @@
     --on-accent: #ffffff;
     --ok: #237540;
     --bad: #b13a30;
+    --bad-soft: color-mix(in srgb, var(--bad) 13%, transparent);
+    --bad-strong: #96291f;
 
     --lift: 40, 30, 20;
-    --hud: rgba(255, 255, 255, 0.95);
+    --hud: #ffffff;
     --shadow: rgba(60, 45, 30, 0.18);
+    --rest: 0 1px 2px rgba(60, 45, 30, 0.05), 0 8px 24px rgba(60, 45, 30, 0.07);
     --viewport: #e6e2da;
   }
   /* The measurement plates sit on the plan in their own dark pane in both themes, since their
@@ -105,7 +123,6 @@
   .dim-heights {
     --text: #e8eaed;
     --text-muted: #a3abb8;
-    --line: #3d4552;
   }
 }
 
@@ -138,6 +155,7 @@ select {
 }
 
 button {
+  border: 0;
   cursor: pointer;
 }
 
@@ -190,8 +208,8 @@ button {
   transition: visibility 0s var(--t-panel);
 }
 
-/* The handle rides the seam: pinned to the left edge of the viewport, which is exactly where the
-   panel's own border was. Vertically centred in the viewport, not the window, so the top bar's
+/* The handle rides the seam: pinned to the left edge of the viewport, where the catalogue's column
+   ends. Vertically centred in the viewport, not the window, so the top bar's
    controls are never underneath it. */
 .library-handle {
   position: absolute;
@@ -205,12 +223,12 @@ button {
   justify-content: center;
   background: var(--raised);
   color: var(--text-muted);
-  border: 1px solid var(--raised-edge);
-  border-left: none;
+  border: 0;
   border-radius: 0 var(--r-s) var(--r-s) 0;
   cursor: pointer;
   z-index: 40;
   transition: left var(--t-panel) var(--ease), color var(--t-state) ease, background var(--t-state) ease;
+  box-shadow: var(--float);
 }
 
 .app:not(.library-collapsed) .library-handle {
@@ -220,12 +238,12 @@ button {
 @media (hover: hover) and (pointer: fine) {
     .library-handle:hover {
       color: var(--text);
-      background: var(--card);
+      background: color-mix(in srgb, var(--text) 8%, var(--raised));
     }
 }
 .library-handle:active {
   color: var(--text);
-  background: var(--card);
+  background: color-mix(in srgb, var(--text) 12%, var(--raised));
   transition-duration: var(--t-press);
 }
 
@@ -242,9 +260,11 @@ button {
   /* Belt and braces with the minmax(0, …) track: the canvas may never widen its own column. */
   min-width: 0;
   overflow: hidden;
+  border-radius: var(--r-m) var(--r-m) 0 0;
 }
 
-/* ---------- top bar ---------- */
+/* ---------- top bar ----------
+   The page's own colour and no line under it: the view below is the thing with an edge, and its top corners are round. */
 
 .topbar {
   grid-area: topbar;
@@ -253,7 +273,6 @@ button {
   gap: 14px;
   padding: 0 16px;
   background: var(--bg);
-  border-bottom: 1px solid var(--line);
   /* Above every overlay that lives in the viewport, because two things hang down out of the bar
      into it: the clashes tooltip and the Display panel. Must beat .dim-heights (50) — .viewport is
      position:relative with z-index:auto, so it isn't a stacking context and the heights plate
@@ -371,13 +390,13 @@ button {
   50% { opacity: 0.4; }
 }
 
+/* Every switch in the app is this one shape: a capsule track in a quiet tint, the lit part a capsule in it. */
 .viewmode-toggle {
   display: flex;
   flex: 0 0 auto;
-  border: 1px solid var(--line);
-  border-radius: var(--r-s);
-  background: var(--card);
-  overflow: hidden;
+  padding: 3px;
+  border-radius: var(--r-cap);
+  background: var(--tint);
 }
 
 .viewmode-toggle button {
@@ -389,8 +408,9 @@ button {
   font-size: var(--f-s);
   font-family: var(--font-display);
   font-weight: 600;
-  color: var(--text-muted);
+  color: var(--text);
   transition: background var(--t-state) ease, color var(--t-state) ease;
+  border-radius: var(--r-cap);
 }
 
 .viewmode-toggle button.active {
@@ -401,6 +421,7 @@ button {
 @media (hover: hover) and (pointer: fine) {
   .viewmode-toggle button:not(.active):hover {
     color: var(--text);
+    background: var(--tint);
   }
 }
 .viewmode-toggle button:active:not(.active) {
@@ -411,7 +432,7 @@ button {
 
 /* ---------- display menu ----------
    The one trigger that replaced seven checkbox pills. Shaped to match .viewmode-toggle next to it
-   (same border, radius, type) so the bar reads as two controls, not two idioms. */
+   (same height, capsule, type) so the bar reads as two controls, not two idioms. */
 
 .display-menu {
   position: relative;
@@ -423,34 +444,33 @@ button {
   align-items: center;
   gap: 7px;
   flex: 0 0 auto;
-  min-height: 32px;
-  padding: 0 12px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--r-s);
+  min-height: 36px;
+  padding: 0 14px;
+  background: var(--tint);
+  border: 0;
+  border-radius: var(--r-cap);
   font-family: var(--font-display);
   font-size: var(--f-s);
   font-weight: 600;
   color: var(--text);
   white-space: nowrap;
-  transition: background var(--t-state) ease, border-color var(--t-state) ease, color var(--t-state) ease;
+  transition: background var(--t-state) ease, color var(--t-state) ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
     .display-trigger:hover {
       color: var(--text);
-      border-color: var(--raised-edge);
+      background: var(--tint-2);
     }
 }
 .display-trigger:active {
   color: var(--text);
-  border-color: var(--raised-edge);
   transition-duration: var(--t-press);
+  background: var(--tint-2);
 }
 
 .display-trigger.open {
-  background: var(--accent-soft);
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--bg));
   color: var(--accent-strong);
 }
 
@@ -459,7 +479,7 @@ button {
 .display-count {
   min-width: 18px;
   padding: 0 4px;
-  border-radius: 999px;
+  border-radius: var(--r-cap);
   background: var(--accent);
   color: var(--on-accent);
   font-size: var(--f-xs);
@@ -483,25 +503,22 @@ button {
   top: calc(100% + 7px);
   left: 0;
   z-index: 40;
-  width: 272px;
+  width: 288px;
   /* A short window scrolls the menu rather than cutting off its last rows. */
   max-height: calc(100dvh - var(--bar, 48px) - 8px);
   overflow-y: auto;
-  padding: 6px;
+  padding: 10px;
   background: var(--raised);
-  border: 1px solid var(--raised-edge);
-  border-radius: var(--r-m);
+  border-radius: var(--r-l);
   box-shadow: var(--float);
 }
 
 .display-group + .display-group {
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid var(--raised-edge);
+  margin-top: 12px;
 }
 
 .display-group-title {
-  padding: 6px 8px 4px;
+  padding: 6px 10px 4px;
   font-family: var(--font-display);
   font-size: var(--f-s);
   font-weight: 600;
@@ -513,7 +530,7 @@ button {
   align-items: flex-start;
   gap: 9px;
   width: 100%;
-  padding: 6px 8px;
+  padding: 8px 10px;
   background: transparent;
   border: none;
   border-radius: var(--r-s);
@@ -541,14 +558,14 @@ button {
 /* Drawn, not the browser's checkbox — it was the only control in the app we didn't draw. */
 .display-tick {
   flex: 0 0 auto;
-  width: 16px;
-  height: 16px;
-  margin-top: 1px;
+  width: 18px;
+  height: 18px;
+  margin-top: 0;
   display: grid;
   place-items: center;
-  border: 1px solid var(--text-faint);
-  border-radius: 4px;
-  background: var(--well);
+  border: 1.5px solid var(--text-faint);
+  border-radius: 50%;
+  background: transparent;
   color: transparent;
   transition: background var(--t-state) ease, border-color var(--t-state) ease, color var(--t-state) ease;
 }
@@ -579,6 +596,7 @@ button {
 
 /* ---------- clearance indicator ---------- */
 
+/* A fact, not a control: a dot and a coloured word, no capsule of its own beside the bar's buttons. */
 .clearance {
   position: relative;
   display: flex;
@@ -586,11 +604,9 @@ button {
   gap: 7px;
   flex: 0 0 auto;
   white-space: nowrap;
-  min-height: 28px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
+  min-height: 36px;
   font-size: var(--f-s);
+  font-weight: 600;
   cursor: default;
 }
 
@@ -603,8 +619,6 @@ button {
 
 .clearance.ok {
   color: var(--ok);
-  border-color: color-mix(in srgb, var(--ok) 45%, transparent);
-  background: color-mix(in srgb, var(--ok) 8%, transparent);
 }
 .clearance.ok .clearance-dot {
   background: var(--ok);
@@ -612,8 +626,6 @@ button {
 
 .clearance.bad {
   color: var(--bad);
-  border-color: color-mix(in srgb, var(--bad) 60%, transparent);
-  background: color-mix(in srgb, var(--bad) 12%, transparent);
 }
 .clearance.bad .clearance-dot {
   background: var(--bad);
@@ -628,9 +640,8 @@ button {
   max-width: 340px;
   max-height: 300px;
   overflow-y: auto;
-  padding: 10px 12px;
+  padding: 16px;
   background: var(--raised);
-  border: 1px solid var(--raised-edge);
   border-radius: var(--r-m);
   box-shadow: var(--float);
   color: var(--text);
@@ -638,6 +649,7 @@ button {
   transform: translateY(-3px);
   pointer-events: none;
   transition: opacity var(--t-state) ease, transform var(--t-state) var(--ease);
+  font-weight: 400;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -694,7 +706,6 @@ button {
   min-height: 0;
   /* The foot clears the version badge, which lies over this corner. */
   padding: 16px 12px 44px;
-  border-right: 1px solid var(--line);
 }
 
 /* The right column is two stacked panels: the inspector scrolls, the designs list is pinned under it.
@@ -704,7 +715,6 @@ button {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border-left: 1px solid var(--line);
 }
 
 .panel-inspector {
@@ -716,10 +726,10 @@ button {
 
 .panel-section {
   margin: 10px 12px 0;
-  padding: 12px;
+  padding: 16px;
   background: var(--card);
-  border: 1px solid var(--line);
   border-radius: var(--r-m);
+  box-shadow: var(--rest);
 }
 
 .panel-section:last-child {
@@ -730,6 +740,14 @@ button {
   margin-top: 12px;
 }
 
+/* What is not a set of fields stays off the cards: the last row of buttons and a group's banner sit on the page. */
+.panel-section:has(> .btn-row:only-child),
+.panel-section:has(> .group-note) {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
 /* A group's banner, and the sections it turns off. Dimming rather than hiding them: the fields are
    where you left them, and it's obvious *why* they're inert — a panel that loses three sections when
    you cmd-click reads as a bug. */
@@ -737,9 +755,8 @@ button {
   font-size: var(--f-s);
   line-height: 1.5;
   color: var(--text-muted);
-  padding: 9px 11px;
-  border: 1px solid var(--accent);
-  border-radius: var(--r-s);
+  padding: 14px 16px;
+  border-radius: var(--r-m);
   background: var(--accent-soft);
 }
 .group-note strong { color: var(--accent-strong); font-weight: 600; }
@@ -773,7 +790,7 @@ button {
 .library-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 10px;
 }
 
 .library-item {
@@ -781,27 +798,27 @@ button {
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  padding: 10px 4px;
-  border: 1px solid var(--line);
+  padding: 12px 6px;
   border-radius: var(--r-m);
   background: var(--card);
   color: var(--text-muted);
   text-align: center;
-  transition: border-color var(--t-state) ease, color var(--t-state) ease, transform var(--t-press) ease;
+  transition: background var(--t-state) ease, color var(--t-state) ease, transform var(--t-press) ease;
+  box-shadow: var(--rest);
 }
 
 @media (hover: hover) and (pointer: fine) {
     .library-item:hover {
-      border-color: var(--accent);
       color: var(--text);
       transform: translateY(-1px);
+      background: color-mix(in srgb, var(--text) 6%, var(--card));
     }
 }
 .library-item:active {
-  border-color: var(--accent);
   color: var(--text);
   transform: scale(0.97);
   transition-duration: var(--t-press);
+  background: color-mix(in srgb, var(--text) 6%, var(--card));
 }
 
 .library-item svg {
@@ -827,10 +844,10 @@ button {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 12px;
+  padding: 16px;
   background: var(--card);
-  border: 1px solid var(--line);
   border-radius: var(--r-m);
+  box-shadow: var(--rest);
 }
 
 .field-row {
@@ -849,10 +866,10 @@ input[type='text'],
 input[type='number'],
 select {
   background: var(--well);
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: var(--r-s);
-  min-height: 32px;
-  padding: 5px 8px;
+  min-height: 36px;
+  padding: 6px 12px;
   width: 100%;
   font-family: var(--font-mono);
 }
@@ -862,37 +879,38 @@ input[type='number'] {
 }
 
 .btn {
-  background: var(--fill);
-  border: 1px solid var(--fill-line);
-  border-radius: var(--r-s);
-  min-height: 32px;
-  padding: 0 10px;
+  background: var(--tint);
+  border: 0;
+  border-radius: var(--r-cap);
+  min-height: 36px;
+  padding: 0 14px;
   font-size: var(--f-s);
   font-family: var(--font-display);
   font-weight: 600;
   color: var(--text);
-  transition: background var(--t-state) ease, border-color var(--t-state) ease, color var(--t-state) ease, transform var(--t-press) ease;
+  transition: background var(--t-state) ease, color var(--t-state) ease, transform var(--t-press) ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
     .btn:hover {
-      border-color: var(--accent);
+      background: var(--tint-2);
     }
 }
-/* On the page itself a button takes the card's colour: the fill is the page's own in the light theme. */
-.panel-library > .btn {
+/* On the page itself a button is lifted like a card, not sunk in it. */
+.panel-library > .btn,
+.list-export,
+.panel-section > .btn-row:only-child > .btn:not(.btn-danger) {
   background: var(--card);
-  border-color: var(--line);
+  box-shadow: var(--rest);
 }
 .btn:active:not(:disabled) {
-  border-color: var(--accent);
   transform: scale(0.97);
   transition-duration: var(--t-press);
+  background: var(--tint-2);
 }
 
 .btn-accent {
   background: var(--accent);
-  border-color: var(--accent);
   color: var(--on-accent);
 }
 
@@ -901,28 +919,35 @@ input[type='number'] {
       background: color-mix(in srgb, var(--accent) 88%, #000);
     }
 }
-.btn-accent:active {
+.btn-accent:active:not(:disabled) {
   background: color-mix(in srgb, var(--accent) 80%, #000);
   transition-duration: var(--t-press);
 }
 
+/* In the inspector the lit button is the setting it has now, not the thing to do next: a tint, not the full colour. */
+.panel-inspector .btn-accent {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+  color: var(--accent-strong);
+}
+
 .btn-danger {
-  color: var(--bad);
+  background: var(--bad-soft);
+  color: var(--bad-strong);
 }
 
 @media (hover: hover) and (pointer: fine) {
     .btn-danger:hover {
-      border-color: var(--bad);
+      background: color-mix(in srgb, var(--bad) 24%, transparent);
     }
 }
-.btn-danger:active {
-  border-color: var(--bad);
+.btn-danger:active:not(:disabled) {
+  background: color-mix(in srgb, var(--bad) 28%, transparent);
   transition-duration: var(--t-press);
 }
 
 .btn-row {
   display: flex;
-  gap: 6px;
+  gap: 8px;
 }
 
 /* ---------- inspector ---------- */
@@ -934,10 +959,24 @@ input[type='number'] {
   line-height: 1.5;
 }
 
+/* A line of help on the page, over the card it is about, on that card's text edge. */
+.panel-hint {
+  margin: 14px 28px 0;
+  color: var(--text-muted);
+  font-size: var(--f-s);
+  line-height: 1.5;
+}
+
+.list-export {
+  display: block;
+  width: calc(100% - 24px);
+  margin: 12px;
+}
+
 .dim-grid {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
-  gap: 6px;
+  gap: 8px;
 }
 
 .dim-grid .field {
@@ -992,8 +1031,8 @@ input[type='number']:disabled {
 }
 
 .swatch {
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   border: 2px solid transparent;
   /* A rim, so a finish as dark (or as pale) as the card still shows. */
@@ -1042,13 +1081,32 @@ input[type='number']:disabled {
 .hex-input input[type='color'] {
   width: 26px;
   height: 26px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-s);
+  border: 0;
+  border-radius: 50%;
   background: none;
   padding: 0;
+  overflow: hidden;
+}
+
+.hex-input input[type='color']::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.hex-input input[type='color']::-webkit-color-swatch {
+  border: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(var(--lift), 0.28);
 }
 
 /* ---------- shopping list ---------- */
+
+/* One card for the whole list: a row lights up to the card's edges, and the hairline between two rows starts at
+   the text and stops short of the edge. */
+.panel-section.shopping {
+  /* Whole, whatever the height left: the panel scrolls, the card does not shrink. */
+  flex: none;
+  padding: 14px 0 0;
+  overflow: hidden;
+}
 
 .shopping-table {
   width: 100%;
@@ -1062,21 +1120,41 @@ input[type='number']:disabled {
   color: var(--text-muted);
   font-weight: 600;
   padding: 0 4px 6px;
-  border-bottom: 1px solid var(--line);
   font-size: var(--f-xs);
 }
 
 .shopping-table td {
-  padding: 7px 4px;
-  border-bottom: 1px solid var(--line);
+  padding: 11px 4px;
   color: var(--text);
   vertical-align: top;
+  position: relative;
 }
 
 @media (hover: hover) and (pointer: fine) {
     .shopping-table tr:hover td {
       background: rgba(var(--lift), 0.06);
     }
+}
+.shopping-table :is(th, td):first-child {
+  padding-left: 16px;
+}
+.shopping-table :is(th, td):last-child {
+  padding-right: 16px;
+}
+.shopping-table tr + tr td::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--hair);
+}
+.shopping-table tr + tr td:first-child::before {
+  left: 16px;
+}
+.shopping-table tr + tr td:last-child::before {
+  right: 16px;
 }
 .shopping-table td:nth-child(2) {
   color: var(--text-muted);
@@ -1114,27 +1192,42 @@ input[type='number']:disabled {
   color: var(--text);
 }
 
+/* The line is drawn on the track, not on the field: the field is as tall as a finger on a tablet, and the line grew
+   with it. */
 input[type='range'] {
   -webkit-appearance: none;
+  appearance: none;
   width: 100%;
-  height: 4px;
-  background: var(--fill-line);
-  border-radius: 999px;
+  height: 24px;
+  margin: 0;
+  background: none;
+  border-radius: var(--r-cap);
+}
+
+input[type='range']::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: var(--r-cap);
+  background: var(--quiet);
+}
+input[type='range']::-moz-range-track {
+  height: 6px;
+  border-radius: var(--r-cap);
+  background: var(--quiet);
 }
 
 input[type='range']::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 16px;
-  height: 16px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   background: var(--accent);
   cursor: pointer;
-  margin-top: -5px;
+  margin-top: -8px;
 }
 
 input[type='range']::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
+  width: 22px;
+  height: 22px;
   border: none;
   border-radius: 50%;
   background: var(--accent);
@@ -1143,32 +1236,54 @@ input[type='range']::-moz-range-thumb {
 
 /* ---------- tabs of the right panel ---------- */
 
+/* One switch of three, on a bar in the page's colour that the panel fades out under. */
 .tabs {
   display: flex;
   flex: 0 0 auto;
   position: sticky;
   top: 0;
   z-index: 1;
+  padding: 11px 15px 7px;
   background: var(--bg);
-  border-bottom: 1px solid var(--line);
+}
+.tabs::before {
+  content: '';
+  position: absolute;
+  inset: 8px 12px 4px;
+  border-radius: var(--r-cap);
+  background: var(--tint);
+}
+.tabs::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 16px;
+  background: linear-gradient(var(--bg), transparent);
+  pointer-events: none;
 }
 
 .tabs button {
-  flex: 1;
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 30px;
+  padding: 0 8px;
   background: none;
-  border: none;
-  padding: 11px 0 9px;
+  border: 0;
+  border-radius: var(--r-cap);
   font-family: var(--font-display);
   font-weight: 600;
   font-size: var(--f-s);
-  color: var(--text-muted);
-  border-bottom: 2px solid transparent;
-  transition: color var(--t-state) ease, border-color var(--t-state) ease;
+  color: var(--text);
+  white-space: nowrap;
+  transition: color var(--t-state) ease, background var(--t-state) ease;
 }
 
 .tabs button.active {
+  background: var(--thumb);
   color: var(--accent-strong);
-  border-bottom-color: var(--accent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
 /* ---------- selection lock ---------- */
@@ -1188,13 +1303,13 @@ input[type='range']::-moz-range-thumb {
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 1px solid var(--raised-edge);
-  border-radius: var(--r-m);
+  border: 0;
+  border-radius: 50%;
   background: var(--hud);
   color: var(--text);
   box-shadow: var(--float);
   cursor: pointer;
-  transition: color var(--t-state) ease, border-color var(--t-state) ease, background var(--t-state) ease;
+  transition: color var(--t-state) ease, background var(--t-state) ease;
 }
 
 .select-lock svg {
@@ -1205,7 +1320,7 @@ input[type='range']::-moz-range-thumb {
 @media (hover: hover) and (pointer: fine) {
     .select-lock:hover {
       color: var(--text);
-      border-color: var(--accent);
+      background: color-mix(in srgb, var(--text) 8%, var(--hud));
     }
 }
 
@@ -1213,26 +1328,23 @@ input[type='range']::-moz-range-thumb {
    accent fill the app uses for an engaged control, not the soft tint used for a mere highlight. */
 .select-lock:active {
   color: var(--text);
-  border-color: var(--accent);
   transition-duration: var(--t-press);
+  background: color-mix(in srgb, var(--text) 14%, var(--hud));
 }
 .select-lock.on {
   background: var(--accent);
-  border-color: var(--accent);
   color: var(--on-accent);
 }
 
 @media (hover: hover) and (pointer: fine) {
     .select-lock.on:hover {
       background: color-mix(in srgb, var(--accent) 88%, #000);
-      border-color: color-mix(in srgb, var(--accent) 88%, #000);
     }
 }
 
 /* ---------- walk / free on-screen movement pad ---------- */
 .select-lock.on:active {
   background: color-mix(in srgb, var(--accent) 80%, #000);
-  border-color: color-mix(in srgb, var(--accent) 80%, #000);
   transition-duration: var(--t-press);
 }
 
@@ -1264,8 +1376,8 @@ input[type='range']::-moz-range-thumb {
 .walkpad-btn {
   width: 48px;
   height: 48px;
-  border: 1px solid var(--raised-edge);
-  border-radius: var(--r-m);
+  border: 0;
+  border-radius: 50%;
   background: var(--hud);
   color: var(--text);
   box-shadow: var(--float);
@@ -1279,13 +1391,12 @@ input[type='range']::-moz-range-thumb {
 
 @media (hover: hover) and (pointer: fine) {
     .walkpad-btn:hover {
-      border-color: var(--accent);
+      background: color-mix(in srgb, var(--text) 8%, var(--hud));
     }
 }
 /* The pad itself follows the finger (ui/WalkPad.tsx), so a slide from one arrow to the next lights the right one. */
 .walkpad-btn.on {
   background: var(--accent);
-  border-color: var(--accent);
   color: var(--on-accent);
 }
 .walkpad-btn svg {
@@ -1298,52 +1409,47 @@ input[type='range']::-moz-range-thumb {
 
 .product-search {
   width: 100%;
-  min-height: 36px;
-  padding: 7px 10px;
-  margin-bottom: 10px;
+  min-height: 44px;
+  padding: 7px 16px;
+  margin-bottom: 12px;
   background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--r-s);
+  border: 0;
+  border-radius: var(--r-cap);
   color: var(--text);
   font-family: var(--font-body);
   font-size: var(--f-s);
+  box-shadow: var(--rest);
 }
-.product-search:focus {
-  outline: none;
-  border-color: var(--accent);
-}
-
 .cat-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
 }
 .cat-chip {
-  min-height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-s);
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-cap);
   background: var(--card);
   color: var(--text);
   font-size: var(--f-s);
   white-space: nowrap;
-  transition: border-color var(--t-state) ease, color var(--t-state) ease, background var(--t-state) ease;
+  transition: color var(--t-state) ease, background var(--t-state) ease;
 }
 @media (hover: hover) and (pointer: fine) {
     .cat-chip:hover {
       color: var(--text);
-      border-color: var(--accent);
+      background: color-mix(in srgb, var(--text) 6%, var(--card));
     }
 }
 .cat-chip:active {
   color: var(--text);
-  border-color: var(--accent);
   transition-duration: var(--t-press);
+  background: color-mix(in srgb, var(--text) 12%, var(--card));
 }
 .cat-chip.active {
   background: var(--accent);
-  border-color: var(--accent);
   color: var(--on-accent);
 }
 .cat-count {
@@ -1359,7 +1465,7 @@ input[type='range']::-moz-range-thumb {
 .product-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 10px;
 }
 .product-card {
   display: flex;
@@ -1368,23 +1474,23 @@ input[type='range']::-moz-range-thumb {
   min-width: 0;
   /* A button brings side padding of its own, which held the picture off the card's edges. */
   padding: 0;
-  border: 1px solid var(--line);
   border-radius: var(--r-m);
   background: var(--card);
   overflow: hidden;
   text-align: left;
-  transition: border-color var(--t-state) ease, transform var(--t-press) ease;
+  transition: background var(--t-state) ease, transform var(--t-press) ease;
+  box-shadow: var(--rest);
 }
 @media (hover: hover) and (pointer: fine) {
     .product-card:hover {
-      border-color: var(--accent);
       transform: translateY(-1px);
+      background: color-mix(in srgb, var(--text) 6%, var(--card));
     }
 }
 .product-card:active {
-  border-color: var(--accent);
   transform: scale(0.97);
   transition-duration: var(--t-press);
+  background: color-mix(in srgb, var(--text) 6%, var(--card));
 }
 .product-thumb {
   width: 100%;
@@ -1411,7 +1517,7 @@ input[type='range']::-moz-range-thumb {
   display: flex;
   flex-direction: column;
   gap: 1px;
-  padding: 7px 9px 9px;
+  padding: 9px 12px 13px;
 }
 .product-name {
   font-family: var(--font-display);
@@ -1436,53 +1542,57 @@ input[type='range']::-moz-range-thumb {
   color: var(--text);
   margin-top: 2px;
 }
-/* The finishes a piece is sold in. Small squares rather than the round swatches the inspector uses,
+/* The finishes a piece is sold in. Small dots rather than the big swatches the inspector uses,
    so it reads as information about the product and not as something to click — the card as a whole
    is the button. A hairline outline keeps a white finish visible against the card. */
 .product-colors {
   display: flex;
-  gap: 2px;
+  gap: 4px;
   margin-top: 3px;
 }
 .product-colors i {
   width: 7px;
   height: 7px;
-  border-radius: 1px;
+  border-radius: 50%;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
 }
 /* Paging the catalog by hand. Full width so it reads as the end of the grid, and it carries its own
    count so you can see how much of the 3800-odd catalog you are actually looking at. */
 .product-more {
   width: 100%;
-  margin-top: 8px;
-  padding: 8px 10px;
+  margin-top: 12px;
+  padding: 0 14px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-s);
+  border: 0;
+  border-radius: var(--r-cap);
   background: var(--card);
   color: var(--text);
   font-family: inherit;
   font-size: var(--f-s);
   cursor: pointer;
+  min-height: 44px;
+  box-shadow: var(--rest);
+  font-weight: 600;
 }
 @media (hover: hover) and (pointer: fine) {
     .product-more:hover {
-      border-color: var(--accent);
       color: var(--accent-strong);
+      background: color-mix(in srgb, var(--text) 6%, var(--card));
     }
 }
 .product-more:active {
-  border-color: var(--accent);
   color: var(--accent-strong);
   transition-duration: var(--t-press);
+  background: color-mix(in srgb, var(--text) 6%, var(--card));
 }
 .product-more-left {
   font-family: var(--font-mono);
   font-size: var(--f-xs);
   color: var(--text-faint);
+  font-weight: 400;
 }
 .product-more-end {
   margin: 8px 0 0;
@@ -1500,7 +1610,7 @@ input[type='range']::-moz-range-thumb {
   color: var(--bad);
 }
 .custom-item-form input[aria-invalid='true'] {
-  border-color: var(--bad);
+  background: var(--bad-soft);
 }
 .btn:disabled {
   opacity: 0.45;
@@ -1537,7 +1647,7 @@ input[type='range']::-moz-range-thumb {
   min-height: 44px;
   padding: 0 22px;
   border: 0;
-  border-radius: var(--r-m);
+  border-radius: var(--r-cap);
   background: var(--accent);
   color: var(--on-accent);
   font-family: var(--font-display);
@@ -1564,11 +1674,10 @@ input[type='range']::-moz-range-thumb {
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  padding: 20px 26px;
+  padding: 24px 28px;
   background: var(--raised);
-  border: 1px solid var(--raised-edge);
   box-shadow: var(--float);
-  border-radius: var(--r-m);
+  border-radius: var(--r-l);
   color: var(--text-muted);
   font-size: var(--f-s);
 }
@@ -1576,7 +1685,7 @@ input[type='range']::-moz-range-thumb {
   min-height: 44px;
   padding: 0 22px;
   border: 0;
-  border-radius: var(--r-m);
+  border-radius: var(--r-cap);
   background: var(--accent);
   color: var(--on-accent);
   font-weight: 600;
@@ -1614,7 +1723,6 @@ input[type='range']::-moz-range-thumb {
   /* The status bar's height goes ABOVE the title, so the text starts below the clock. */
   padding: calc(4px + env(safe-area-inset-top)) 16px 6px;
   background: var(--bg);
-  border-bottom: 1px solid var(--line);
 }
 /* The title: the design on screen, with a chevron because tapping it lists the others; the address under it. */
 .m-title {
@@ -1693,8 +1801,8 @@ input[type='range']::-moz-range-thumb {
   display: flex;
   align-items: center;
   min-height: 36px;
-  padding: 0 14px;
-  border-radius: var(--r-m);
+  padding: 0 16px;
+  border-radius: var(--r-cap);
   background: var(--accent);
   color: var(--on-accent);
   font-family: var(--font-display);
@@ -1712,7 +1820,7 @@ input[type='range']::-moz-range-thumb {
   opacity: 0.8;
 }
 
-/* A save that did not reach the server: a state pill (dot + words) in the sign-in pill's place, tap to retry. */
+/* A save that did not reach the server: a red tint (dot + words) in the sign-in pill's place, tap to retry. */
 .m-unsaved {
   flex: 0 0 auto;
   position: relative;
@@ -1720,10 +1828,9 @@ input[type='range']::-moz-range-thumb {
   align-items: center;
   gap: 8px;
   min-height: 36px;
-  padding: 0 12px 0 14px;
-  border: 1px solid color-mix(in srgb, var(--bad) 60%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--bad) 12%, transparent);
+  padding: 0 13px 0 15px;
+  border-radius: var(--r-cap);
+  background: var(--bad-soft);
   color: var(--text);
   font-family: var(--font-display);
   font-size: var(--f-m);
@@ -1755,6 +1862,7 @@ input[type='range']::-moz-range-thumb {
   min-height: 0;
   background: var(--viewport);
   touch-action: none; /* let the canvas handle pinch/drag itself */
+  border-radius: var(--r-m) var(--r-m) 0 0;
 }
 /* The 3D view's canvas fills its view from the frame it appears. r3f measures the view a frame or more later, and
    until then the canvas kept the browser's default 300x150, so it showed up small in the corner and then jumped to
@@ -1764,6 +1872,12 @@ input[type='range']::-moz-range-thumb {
    Inside it they still order among themselves, and anything placed over the 3D view covers them. */
 .scene-canvas {
   isolation: isolate;
+}
+/* The view's top corners are round under the header, which has no line of its own. */
+.m-viewport .scene-canvas,
+.m-viewport .first-frame {
+  border-radius: var(--r-m) var(--r-m) 0 0;
+  overflow: hidden;
 }
 .scene-canvas canvas {
   width: 100% !important;
@@ -1804,10 +1918,9 @@ input[type='range']::-moz-range-thumb {
   gap: 10px;
   width: max-content;
   max-width: calc(100% - 32px);
-  padding: 10px 16px;
+  padding: 11px 17px;
   border-radius: var(--r-m);
   background: var(--hud);
-  border: 1px solid var(--bad);
   box-shadow: var(--float);
   color: var(--text);
   font-size: var(--f-s);
@@ -1838,10 +1951,9 @@ input[type='range']::-moz-range-thumb {
   left: 50%;
   top: 14px;
   transform: translateX(-50%);
-  padding: 9px 14px;
-  border-radius: var(--r-m);
+  padding: 10px 17px;
+  border-radius: var(--r-cap);
   background: var(--hud);
-  border: 1px solid var(--raised-edge);
   box-shadow: var(--float);
   color: var(--text-muted);
   font-size: var(--f-s);
@@ -1860,11 +1972,10 @@ input[type='range']::-moz-range-thumb {
   max-width: calc(100% - 28px);
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 7px 7px 7px 14px;
-  border-radius: var(--r-m);
+  gap: 8px;
+  padding: 8px 8px 8px 20px;
+  border-radius: var(--r-cap);
   background: var(--hud);
-  border: 1px solid var(--accent);
   box-shadow: var(--float);
 }
 .m-selected-name {
@@ -1882,6 +1993,7 @@ input[type='range']::-moz-range-thumb {
   flex-direction: column;
   min-width: 0;
   line-height: 1.25;
+  margin-right: 4px;
 }
 .m-selected-size {
   font-size: var(--f-s);
@@ -1901,10 +2013,6 @@ input[type='range']::-moz-range-thumb {
     bottom: 34px;
   }
 }
-/* Tapped while locked: the same chip, read-only, on a quiet rim instead of the selection's accent. */
-.m-selected.peek {
-  border-color: var(--raised-edge);
-}
 /* Desktop: on the same bottom line and at the same height as the lock and the walk pad. */
 .viewport > .m-selected {
   bottom: calc(20px + env(safe-area-inset-bottom));
@@ -1922,8 +2030,8 @@ input[type='range']::-moz-range-thumb {
   height: 34px;
   padding: 0;
   border: 0;
-  border-radius: var(--r-s);
-  background: var(--fill);
+  border-radius: 50%;
+  background: var(--tint);
   color: var(--text);
   transition: background var(--t-state) ease, color var(--t-state) ease;
   font-size: var(--f-xl);
@@ -2012,8 +2120,7 @@ input[type='range']::-moz-range-thumb {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  padding: 9px 11px;
-  border: 1px solid var(--line);
+  padding: 12px 14px;
   border-radius: var(--r-m);
   background: rgba(16, 19, 24, 0.94);
   box-shadow: 0 1px 2px var(--shadow), 0 8px 24px var(--shadow);
@@ -2037,16 +2144,14 @@ input[type='range']::-moz-range-thumb {
   color: var(--text);
   font-weight: 600;
 }
-/* Floor areas. Same rule-separated section as the legend, and doubling as the key for the Room areas
+/* Floor areas. A section of its own like the legend, and doubling as the key for the Room areas
    wash: the swatch here is the colour that room is painted on the plan. While the wash is off the
    swatches sit at low opacity, so the card never suggests colour is on the drawing when it isn't. */
 .dim-areas {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  margin-top: 7px;
-  padding-top: 7px;
-  border-top: 1px solid var(--line);
+  margin-top: 13px;
 }
 .dim-areas .dim-heights-head em {
   font-style: normal;
@@ -2078,8 +2183,7 @@ input[type='range']::-moz-range-thumb {
 }
 .dim-areas-total {
   margin-top: 2px;
-  padding-top: 4px;
-  border-top: 1px dashed var(--line);
+  padding-top: 5px;
   color: var(--text-muted);
 }
 /* The total has no room and so no colour — the swatch column still has to hold, or the label and the
@@ -2088,15 +2192,13 @@ input[type='range']::-moz-range-thumb {
   background: none;
 }
 
-/* The key to the figures on the plan. Same plate as the heights, separated by a rule rather than a
+/* The key to the figures on the plan. Same plate as the heights, set apart by space rather than a
    second floating card — two cards in one corner read as clutter, and this is one readout. */
 .dim-legend {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  margin-top: 7px;
-  padding-top: 7px;
-  border-top: 1px solid var(--line);
+  margin-top: 13px;
 }
 .dim-legend-row {
   display: flex;
@@ -2131,7 +2233,7 @@ input[type='range']::-moz-range-thumb {
   align-items: center;
   justify-content: center;
   gap: 4px 12px;
-  padding: 5px 9px;
+  padding: 6px 14px;
   font-size: 11px;
 }
 .dim-heights.plate-strip .dim-heights-row {
@@ -2149,16 +2251,14 @@ input[type='range']::-moz-range-thumb {
   flex-wrap: wrap;
   align-items: center;
   gap: 3px 10px;
-  border-top: 0;
   margin: 0;
-  padding: 0;
 }
 
 /* Nothing left over on either axis: the card has to overlap the drawing, so it gets out of the way as
    much as it can — narrower, and translucent enough to read the plan through. */
 .dim-heights.plate-over {
   width: 190px;
-  padding: 7px 9px;
+  padding: 10px 12px;
   font-size: 11px;
   background: rgba(16, 19, 24, 0.72);
 }
@@ -2218,7 +2318,7 @@ input[type='range']::-moz-range-thumb {
     align-items: center;
     justify-content: center;
     gap: 4px 10px;
-    padding: 5px 8px;
+    padding: 6px 12px;
     font-size: 11px;
   }
   .dim-heights-row {
@@ -2238,8 +2338,6 @@ input[type='range']::-moz-range-thumb {
     flex-wrap: wrap;
     gap: 3px 8px;
     margin-top: 0;
-    padding-top: 0;
-    border-top: 0;
   }
   /* Swatch-and-figure alone was unreadable — seven bare numbers you had to match to the plan by
      eye. One word each is the smallest thing that answers "which room is 12.0?". */
@@ -2314,11 +2412,10 @@ input[type='range']::-moz-range-thumb {
 .m-viewtoggle {
   display: flex;
   gap: 2px;
-  /* 2px + 38px button + 2px + border = the row's shared 44px height. */
-  padding: 2px;
-  border-radius: 999px;
+  /* 3px + 38px button + 3px = the row's shared 44px height. */
+  padding: 3px;
+  border-radius: var(--r-cap);
   background: var(--hud);
-  border: 1px solid var(--raised-edge);
   box-shadow: var(--float);
 }
 .m-viewtoggle button {
@@ -2327,7 +2424,7 @@ input[type='range']::-moz-range-thumb {
   min-height: 38px;
   padding: 0 14px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-cap);
   background: transparent;
   color: var(--text-muted);
   font-family: var(--font-display);
@@ -2370,13 +2467,13 @@ input[type='range']::-moz-range-thumb {
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 1px solid var(--raised-edge);
-  border-radius: 999px;
+  border: 0;
+  border-radius: var(--r-cap);
   background: var(--hud);
   box-shadow: var(--float);
   color: var(--text);
   cursor: pointer;
-  transition: color var(--t-state) ease, border-color var(--t-state) ease, background var(--t-state) ease, transform var(--t-press) ease;
+  transition: color var(--t-state) ease, background var(--t-state) ease, transform var(--t-press) ease;
 }
 .mobile-app .select-lock {
   position: static;
@@ -2384,7 +2481,6 @@ input[type='range']::-moz-range-thumb {
 }
 .mobile-app .select-lock.on {
   background: var(--accent);
-  border-color: var(--accent);
   color: var(--on-accent);
 }
 .m-round svg,
@@ -2401,38 +2497,35 @@ input[type='range']::-moz-range-thumb {
 }
 .m-round.on {
   background: var(--accent);
-  border-color: var(--accent);
   color: var(--on-accent);
 }
 .m-round.open {
-  background: color-mix(in srgb, var(--accent) 22%, var(--raised));
-  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 30%, var(--raised));
   color: var(--accent-strong);
 }
 @media (hover: hover) and (pointer: fine) {
   .m-round:hover,
   .m-undo:hover {
-    border-color: var(--accent);
+    background: color-mix(in srgb, var(--text) 8%, var(--hud));
   }
 }
 .m-round:active,
 .m-undo:active {
   transform: scale(0.94);
-  border-color: var(--accent);
   color: var(--accent-strong);
   transition-duration: var(--t-press);
+  background: color-mix(in srgb, var(--text) 14%, var(--hud));
 }
 /* The phone's lock has its own look above, which outranked the shared pressed look: give it one here too. */
 .mobile-app .select-lock:active {
   transform: scale(0.94);
-  border-color: var(--accent);
   color: var(--accent-strong);
   transition-duration: var(--t-press);
+  background: color-mix(in srgb, var(--text) 14%, var(--hud));
 }
 .mobile-app .select-lock.on:active {
   /* A shade darker: the strong accent is the same colour as the accent in dark mode. */
   background: color-mix(in srgb, var(--accent) 80%, #000);
-  border-color: color-mix(in srgb, var(--accent) 80%, #000);
   color: var(--on-accent);
   transition-duration: var(--t-press);
 }
@@ -2529,7 +2622,6 @@ input[type='range']::-moz-range-thumb {
   padding: 0 calc(16px + env(safe-area-inset-right)) calc(var(--dock-y) + 40px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
   border-radius: var(--r-l) var(--r-l) 0 0;
   background: var(--raised);
-  border-top: 1px solid var(--raised-edge);
   box-shadow: var(--lit), 0 -2px 8px var(--shadow), 0 -12px 40px var(--shadow);
   transform: translateY(var(--drag));
   transition: transform var(--t-state) var(--ease);
@@ -2566,8 +2658,8 @@ input[type='range']::-moz-range-thumb {
   width: 36px;
   height: 5px;
   margin-left: -18px;
-  border-radius: 4px;
-  background: var(--raised-edge);
+  border-radius: var(--r-cap);
+  background: var(--quiet);
 }
 .p-sheet-title {
   flex: 1 1 auto;
@@ -2586,7 +2678,7 @@ input[type='range']::-moz-range-thumb {
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-cap);
   background: transparent;
   color: var(--text-muted);
 }
@@ -2594,19 +2686,20 @@ input[type='range']::-moz-range-thumb {
   width: 30px;
   height: 30px;
   padding: 5px;
-  border-radius: 999px;
-  background: var(--fill);
+  border-radius: var(--r-cap);
+  background: var(--tint);
   color: var(--text);
   transition: background var(--t-state) ease;
 }
 .p-sheet-close:active svg {
-  background: var(--fill-line);
+  background: var(--tint-2);
 }
 .p-sheet-body {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
+  border-radius: var(--r-m);
 }
 
 /* Settings that exclude each other (the light: now, day or night): one bar, the chosen segment lit like an on tile. */
@@ -2615,11 +2708,10 @@ input[type='range']::-moz-range-thumb {
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   gap: 4px;
-  padding: 3px;
+  padding: 4px;
   margin: 0 0 12px;
-  border: 1px solid var(--fill-line);
-  border-radius: var(--r-m);
-  background: var(--well);
+  border-radius: var(--r-cap);
+  background: var(--tint);
 }
 .seg-opt {
   display: flex;
@@ -2628,13 +2720,13 @@ input[type='range']::-moz-range-thumb {
   gap: 6px;
   min-height: 44px;
   padding: 0 6px;
-  border: 1px solid transparent;
-  border-radius: var(--r-s);
+  border: 0;
+  border-radius: var(--r-cap);
   background: transparent;
-  color: var(--text-muted);
+  color: var(--text);
   font-size: var(--f-s);
   font-weight: 400;
-  transition: background var(--t-state) ease, border-color var(--t-state) ease, color var(--t-state) ease, transform var(--t-press) ease;
+  transition: background var(--t-state) ease, color var(--t-state) ease, transform var(--t-press) ease;
 }
 .seg-opt span {
   color: var(--text);
@@ -2649,7 +2741,6 @@ input[type='range']::-moz-range-thumb {
 }
 .seg-opt.on {
   background: var(--accent);
-  border-color: var(--accent);
   color: var(--on-accent);
 }
 .seg-opt.on span {
@@ -2658,21 +2749,18 @@ input[type='range']::-moz-range-thumb {
 }
 @media (hover: hover) and (pointer: fine) {
   .seg-opt:not(.on):hover {
-    background: rgba(var(--lift), 0.045);
+    background: var(--tint);
   }
 }
 /* The desktop menu's version: the size of its rows. */
 .seg-small {
   margin: 0;
-  border-radius: var(--r-s);
-  padding: 0;
+  padding: 3px;
   gap: 0;
-  overflow: hidden;
 }
 .seg-small .seg-opt {
   min-height: 30px;
   gap: 5px;
-  border-radius: 0;
   font-size: var(--f-s);
 }
 .seg-small .seg-opt svg {
@@ -2683,7 +2771,7 @@ input[type='range']::-moz-range-thumb {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  padding: 4px 8px 6px;
+  padding: 4px 10px 8px;
 }
 
 /* Layers: tiles of a picture and a two-word name, four across, lit in Home's colour while on. */
@@ -2702,18 +2790,16 @@ input[type='range']::-moz-range-thumb {
   justify-content: center;
   gap: 6px;
   padding: 8px 2px;
-  border: 1px solid var(--fill-line);
   border-radius: var(--r-m);
   background: var(--fill);
   color: var(--text-muted);
-  transition: background var(--t-state) ease, border-color var(--t-state) ease, color var(--t-state) ease, transform var(--t-press) ease;
+  transition: background var(--t-state) ease, color var(--t-state) ease, transform var(--t-press) ease;
 }
 .l-tile:active {
   transform: scale(0.97);
 }
 .l-tile.on {
-  background: color-mix(in srgb, var(--accent) 26%, var(--raised));
-  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 32%, var(--raised));
   color: var(--accent-strong);
 }
 .l-tile-icon svg {
@@ -2757,14 +2843,26 @@ input[type='range']::-moz-range-thumb {
   background: var(--bad);
 }
 
-/* Designs: one full-width row each, the open one ticked. */
+/* Designs: rows of one card, the open one ticked; a hairline between two rows, from the text to short of the edge. */
 .d-list {
   list-style: none;
   margin: 0;
   padding: 0;
+  border-radius: var(--r-m);
+  overflow: hidden;
+  background: var(--fill);
 }
-.d-list li + li {
-  border-top: 1px solid var(--raised-edge);
+.d-list li {
+  position: relative;
+}
+.d-list li + li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  height: 1px;
+  background: var(--hair);
 }
 .d-row {
   width: 100%;
@@ -2772,9 +2870,9 @@ input[type='range']::-moz-range-thumb {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 6px 4px;
+  padding: 8px 16px;
   border: 0;
-  border-radius: var(--r-s);
+  border-radius: 0;
   background: transparent;
   text-align: left;
   transition: background var(--t-state) ease;
@@ -2798,7 +2896,7 @@ input[type='range']::-moz-range-thumb {
 }
 .d-row-sub {
   font-size: var(--f-s);
-  color: var(--text-muted);
+  color: color-mix(in srgb, var(--text-muted) 80%, var(--text));
 }
 .d-row-tick {
   flex: 0 0 auto;
@@ -2818,8 +2916,8 @@ input[type='range']::-moz-range-thumb {
   margin: 12px;
   padding: 10px;
   background: var(--card);
-  border: 1px solid var(--line);
   border-radius: var(--r-m);
+  box-shadow: var(--rest);
 }
 
 .designs-head {
@@ -2827,6 +2925,7 @@ input[type='range']::-moz-range-thumb {
   align-items: center;
   gap: 8px;
   margin-bottom: 8px;
+  padding-left: 4px;
 }
 
 .designs-title {
@@ -2844,8 +2943,8 @@ input[type='range']::-moz-range-thumb {
 }
 
 .designs-head-actions button {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   display: grid;
   place-items: center;
   /* Explicitly zero: the UA's own `button { padding-inline: 6px }` survives the grid centring and
@@ -2854,22 +2953,22 @@ input[type='range']::-moz-range-thumb {
   font-size: var(--f-m);
   line-height: 1;
   color: var(--text-muted);
-  background: var(--fill);
-  border: 1px solid var(--fill-line);
-  border-radius: var(--r-s);
+  background: var(--tint);
+  border: 0;
+  border-radius: 50%;
   cursor: pointer;
 }
 
 @media (hover: hover) and (pointer: fine) {
     .designs-head-actions button:hover {
       color: var(--accent-strong);
-      border-color: var(--accent);
+      background: var(--tint-2);
     }
 }
 .designs-head-actions button:active {
   color: var(--accent-strong);
-  border-color: var(--accent);
   transition-duration: var(--t-press);
+  background: var(--tint-2);
 }
 
 .designs-list {
@@ -2885,7 +2984,7 @@ input[type='range']::-moz-range-thumb {
   align-items: center;
   gap: 2px;
   border-radius: var(--r-s);
-  padding: 1px 2px;
+  padding: 2px 4px;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -2934,7 +3033,7 @@ input[type='range']::-moz-range-thumb {
   line-height: 1;
   background: transparent;
   border: 0;
-  border-radius: var(--r-s);
+  border-radius: 50%;
   color: var(--text-faint);
   cursor: pointer;
 }
@@ -2985,19 +3084,19 @@ input[type='range']::-moz-range-thumb {
 .designs-rename {
   flex: 1 1 auto;
   min-width: 0;
-  padding: 4px 6px;
+  padding: 5px 9px;
   font-family: var(--font-body);
   font-size: var(--f-s);
   color: var(--text);
   background: var(--well);
-  border: 1px solid var(--accent);
+  border: 0;
   border-radius: var(--r-s);
 }
 
 .designs-signedout,
 .designs-notice {
   margin: 8px 0 0;
-  padding: 8px 10px;
+  padding: 10px 12px;
   border-radius: var(--r-s);
   background: var(--well);
   font-size: var(--f-s);
@@ -3009,6 +3108,7 @@ input[type='range']::-moz-range-thumb {
   display: flex;
   align-items: baseline;
   gap: 8px;
+  background: var(--bad-soft);
 }
 
 .designs-note {
@@ -3035,10 +3135,9 @@ input[type='range']::-moz-range-thumb {
   z-index: 52;
   width: min(620px, calc(100% - 24px));
   box-sizing: border-box;
-  padding: 8px 10px 4px;
+  padding: 11px 13px 7px;
   border-radius: var(--r-m);
   background: var(--hud);
-  border: 1px solid var(--raised-edge);
   box-shadow: var(--float);
   font-family: var(--font-display);
 }
@@ -3054,9 +3153,9 @@ input[type='range']::-moz-range-thumb {
   display: grid;
   place-items: center;
   padding: 0;
-  border: 1px solid var(--fill-line);
-  border-radius: 999px;
-  background: var(--fill);
+  border: 0;
+  border-radius: var(--r-cap);
+  background: var(--tint);
   color: var(--text);
   transition: background var(--t-state) ease, opacity var(--t-state) ease;
 }
@@ -3072,10 +3171,10 @@ input[type='range']::-moz-range-thumb {
   flex: 0 0 auto;
   min-width: 36px;
   height: 32px;
-  padding: 0 8px;
-  border: 1px solid var(--fill-line);
-  border-radius: var(--r-s);
-  background: var(--fill);
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-cap);
+  background: var(--tint);
   color: var(--text);
   font-family: inherit;
   font-size: var(--f-s);
@@ -3104,21 +3203,21 @@ input[type='range']::-moz-range-thumb {
 .st-spans {
   flex: 0 0 auto;
   display: flex;
-  border: 1px solid var(--fill-line);
-  overflow: hidden;
-  border-radius: var(--r-s);
-  background: var(--well);
+  border-radius: var(--r-cap);
+  background: var(--tint);
+  padding: 2px;
 }
 .st-spans button {
-  min-height: 30px;
+  min-height: 28px;
   padding: 0 9px;
   border: 0;
   background: transparent;
-  color: var(--text-muted);
+  color: var(--text);
   font-family: inherit;
   font-size: var(--f-s);
   font-weight: 600;
   transition: background var(--t-state) ease, color var(--t-state) ease;
+  border-radius: var(--r-cap);
 }
 .st-spans button.on {
   background: var(--accent);
@@ -3132,7 +3231,7 @@ input[type='range']::-moz-range-thumb {
   min-height: 32px;
   padding: 0 12px;
   border: 0;
-  border-radius: var(--r-s);
+  border-radius: var(--r-cap);
   background: var(--accent);
   color: var(--on-accent);
   font-family: inherit;
@@ -3211,19 +3310,19 @@ input[type='range']::-moz-range-thumb {
   position: absolute;
   bottom: 52px;
   transform: translateX(-50%);
-  padding: 3px 8px;
-  border-radius: var(--r-s);
+  padding: 4px 10px;
+  border-radius: var(--r-cap);
   background: var(--raised);
-  border: 1px solid var(--line);
   color: var(--text);
   font-size: var(--f-xs);
   white-space: nowrap;
   pointer-events: none;
+  box-shadow: var(--float);
 }
 @media (hover: hover) and (pointer: fine) {
   .st-play:hover:not(:disabled),
   .st-speed:hover:not(:disabled) {
-    background: rgba(var(--lift), 0.08);
+    background: var(--tint-2);
   }
   .st-live:hover:not(:disabled) {
     background: color-mix(in srgb, var(--accent) 88%, #000);
@@ -3234,7 +3333,7 @@ input[type='range']::-moz-range-thumb {
 .mobile-app .sensor-timeline {
   top: 8px;
   width: calc(100% - 16px);
-  padding: 7px 8px 3px;
+  padding: 10px 11px 6px;
 }
 .mobile-app .st-spans button {
   padding: 0 7px;
@@ -3269,6 +3368,7 @@ input[type='range']::-moz-range-thumb {
 .vt-view::view-transition-old(tx-badge) { display: none; }
 .vt-view::view-transition-old(tx-page) { animation: tx-out var(--t-state) var(--ease-away) both; }
 .vt-view::view-transition-new(tx-page) { animation: tx-in var(--t-panel) var(--ease) both; }
+.vt-view::view-transition-group(tx-page) { overflow: hidden; border-radius: var(--r-m) var(--r-m) 0 0; }
 @keyframes tx-out { to { opacity: 0; transform: translateX(var(--tx-out, 0)); } }
 @keyframes tx-in { from { opacity: 0; transform: translateX(var(--tx-in, 0)); } }
 
@@ -3288,8 +3388,8 @@ input[type='range']::-moz-range-thumb {
 /* The length on the tape: Home's colour, big enough to read at arm's length. */
 .measure-figure {
   display: block;
-  padding: 3px 8px;
-  border-radius: var(--r-s);
+  padding: 3px 9px;
+  border-radius: var(--r-cap);
   background: var(--brand);
   color: #0b1824;
   font-family: var(--font-mono);
@@ -3312,16 +3412,21 @@ input[type='range']::-moz-range-thumb {
   align-items: center;
   gap: 8px;
   max-width: calc(100% - 128px);
-  min-height: 36px;
-  padding: 0 14px;
-  border-radius: var(--r-m);
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: var(--r-cap);
   background: var(--hud);
-  border: 1px solid var(--accent);
   box-shadow: var(--float);
   font-size: var(--f-m);
   color: var(--text);
   white-space: nowrap;
   pointer-events: none;
+}
+/* Beside Undo on the same line: centred in the room that is left, so the two never touch. */
+@media (orientation: portrait) {
+  .mobile-app:has(.m-undo) .m-measure-chip {
+    left: calc(50% + 28px);
+  }
 }
 .m-measure-chip b {
   font-weight: 600;
@@ -3351,7 +3456,6 @@ input[type='range']::-moz-range-thumb {
   }
 
   .app .display-trigger,
-  .app .viewmode-toggle button,
   .app .tabs button,
   .app .btn {
     min-height: 44px;
@@ -3361,8 +3465,17 @@ input[type='range']::-moz-range-thumb {
     gap: 8px;
     padding: 0 12px;
   }
+  /* A 44pt switch whose parts take a finger over its whole height. */
   .app .viewmode-toggle button {
-    padding: 0 11px;
+    position: relative;
+    min-width: 42px;
+    min-height: 38px;
+    padding: 0 10px;
+  }
+  .app .viewmode-toggle button::before {
+    content: '';
+    position: absolute;
+    inset: -3px 0;
   }
   .app .display-row {
     min-height: 44px;
@@ -3495,14 +3608,14 @@ input[type='range']::-moz-range-thumb {
   .m-viewtoggle {
     order: 4;
     flex-direction: column;
-    border-radius: 22px;
+    border-radius: 26px;
   }
   .m-viewtoggle button {
     min-width: 0;
     width: 46px;
     min-height: 42px;
     padding: 0;
-    border-radius: 20px;
+    border-radius: 23px;
   }
   .m-viewtoggle button::before {
     inset: -1px -3px;
@@ -3562,8 +3675,6 @@ input[type='range']::-moz-range-thumb {
     max-height: none;
     padding: 0 max(16px, env(safe-area-inset-right)) 0 16px;
     border-radius: var(--r-l) 0 0 var(--r-l);
-    border-top: 0;
-    border-left: 1px solid var(--raised-edge);
     transform: translateX(var(--drag));
     animation-name: panel-in;
   }
@@ -3586,7 +3697,6 @@ input[type='range']::-moz-range-thumb {
     width: 48px;
     height: 48px;
     margin: 0;
-    border: 1px solid var(--fill-line);
     background: var(--fill);
     color: var(--text);
     box-shadow: var(--float);
