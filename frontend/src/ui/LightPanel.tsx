@@ -11,7 +11,7 @@ export function LightPanel() {
   const up = solar.elevationDeg > 0;
 
   return (
-    <div className="panel-section" style={{ borderBottom: 'none' }}>
+    <div className="panel-section">
       <p className="empty-state" style={{ padding: 0, marginTop: 0, marginBottom: 16 }}>
         The sun follows the real sky {APARTMENT.name ? `over ${APARTMENT.name}` : 'here'}, moving with the clock.
       </p>

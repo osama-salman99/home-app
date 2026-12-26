@@ -7,7 +7,7 @@
     <link rel="manifest" href="/manifest.json" />
     <meta name="color-scheme" content="light dark" />
     <!-- The page's own background, before anything else arrives, so iOS never shows a blank light frame while it opens. -->
-    <style>html{background:#14171c}@media (prefers-color-scheme: light){html{background:#f4f2ee}}</style>
+    <style>html{background:#14171c}@media (prefers-color-scheme: light){html{background:#e9e6df}}</style>
     <!-- The apartment this planner draws and the site's addresses (sets window.homeSite), run before the planner's
          own code: deferred scripts and the module entry run in document order once the page is parsed. site.js is
          the same for everyone and says nothing of where the flat is; site-full.js replaces it with the real flat for
@@ -38,7 +38,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
   try { localStorage.removeItem('safe-top'); } catch (e) {}
 })();
 </script>
-    <meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#e9e6df" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#14171c" media="(prefers-color-scheme: dark)" />
     <!-- Home's colour (its icon's pastel blue), the one place it is written down: the accent below follows it. -->
     <link rel="stylesheet" href="/brand.css?v=@OSMOSIS_VERSION@">

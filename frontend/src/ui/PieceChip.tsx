@@ -1,5 +1,6 @@
 import { useLayoutStore } from '../state/layoutStore';
 import type { PlacedItem } from '../lib/types';
+import { useLinger } from './useLinger';
 
 // 89.5 stays 89.5, 90.00000001 (a dragged-in float) reads 90.
 const cmText = (v: number) => {
@@ -23,23 +24,25 @@ export function PieceChip({ peekOnly = false }: { peekOnly?: boolean }) {
   const select = useLayoutStore((s) => s.select);
   const updateItem = useLayoutStore((s) => s.updateItem);
   const selected = peekOnly ? null : items.find((it) => it.id === selectedId) ?? null;
-  const piece = selected ?? items.find((it) => it.id === peekId) ?? null;
-  if (!piece) return null;
+  const held = selected ?? items.find((it) => it.id === peekId) ?? null;
+  const { shown, leaving } = useLinger(held && { piece: held, isSelected: !!selected });
+  if (!shown) return null;
+  const { piece, isSelected } = shown;
 
   return (
-    <div className={`m-selected ${selected ? '' : 'peek'}`} role="group" aria-label={`${selected ? 'Selected' : 'Looking at'}: ${piece.name}`}>
+    <div className={`m-selected ${isSelected ? '' : 'peek'} ${leaving ? 'leaving' : ''}`} role="group" aria-label={`${isSelected ? 'Selected' : 'Looking at'}: ${piece.name}`}>
       <span className="m-selected-text">
         <span className="m-selected-name">{piece.name}</span>
         <span className="m-selected-size" title="Width × depth × height">{sizeText(piece)}</span>
       </span>
-      {selected && (
+      {isSelected && (
         // A quarter turn, the move a piece in a room this tight almost always wants; on a phone
         // there is no inspector to type an angle into. One tap is one undo step.
         <button
           className="m-selected-act"
           aria-label="Turn a quarter"
           title="Turn 90°"
-          onClick={() => updateItem(selected.id, { rotationDeg: ((Math.round(selected.rotationDeg / 90) * 90 + 90) % 360 + 360) % 360 })}
+          onClick={() => updateItem(piece.id, { rotationDeg: ((Math.round(piece.rotationDeg / 90) * 90 + 90) % 360 + 360) % 360 })}
         >
           <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
             <path d="M15.5 10a5.5 5.5 0 1 1-1.6-3.9" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
@@ -47,7 +50,7 @@ export function PieceChip({ peekOnly = false }: { peekOnly?: boolean }) {
           </svg>
         </button>
       )}
-      <button className="m-selected-act m-selected-x" aria-label={selected ? 'Deselect' : 'Close'} onClick={() => select(null)}>
+      <button className="m-selected-act m-selected-x" aria-label={isSelected ? 'Deselect' : 'Close'} onClick={() => select(null)}>
         <span aria-hidden>×</span>
       </button>
     </div>

@@ -10,6 +10,7 @@ import { SensorTimeline } from './SensorTimeline';
 import { LayersSheet } from './LayersSheet';
 import { DesignsSheet } from './DesignsSheet';
 import { useMeasureStore, lengthCm } from '../state/measureStore';
+import { useLinger } from './useLinger';
 
 // Phone experience: full-bleed viewer with two cameras — the top-down Plan (the measuring tool) and
 // a 3D orbit of the flat. Still deliberately stripped of the desktop editing chrome (library,
@@ -76,6 +77,10 @@ export function MobileApp() {
   const setMeasuring = useMeasureStore((s) => s.setActive);
   const mA = useMeasureStore((s) => s.a);
   const mB = useMeasureStore((s) => s.b);
+  // What the chips over the view say, held for the moment each takes to leave.
+  const noticeChip = useLinger(notice || null);
+  const hintChip = useLinger((is3D && !hintSeen && !notice) || null);
+  const tapeChip = useLinger(measuring ? { a: mA, b: mB } : null);
   const toggleMeasure = () => {
     if (!measuring) select(null);
     setSheet('none');
@@ -136,26 +141,26 @@ export function MobileApp() {
         <View3D phone />
 
         {/* A design action that did not work (opening one, mostly): one line, gone after a few seconds. */}
-        {notice && (
-          <div className="m-notice" role="alert">
-            {notice}
+        {noticeChip.shown && (
+          <div className={`m-notice ${noticeChip.leaving ? 'leaving' : ''}`} role="alert">
+            {noticeChip.shown}
           </div>
         )}
 
-        {is3D && !hintSeen && !notice && (
-          <div className="m-hint" role="status"><span>Drag to turn</span><span>Pinch to zoom</span><span>Two fingers to pan</span></div>
+        {hintChip.shown && (
+          <div className={`m-hint ${hintChip.leaving ? 'leaving' : ''}`} role="status"><span>Drag to turn</span><span>Pinch to zoom</span><span>Two fingers to pan</span></div>
         )}
 
         <PieceChip />
 
-        {measuring && (
-          <div className="m-measure-chip" role="status" aria-live="polite">
-            {mA && mB ? (
+        {tapeChip.shown && (
+          <div className={`m-measure-chip ${tapeChip.leaving ? 'leaving' : ''}`} role="status" aria-live="polite">
+            {tapeChip.shown.a && tapeChip.shown.b ? (
               <>
-                <b>{lengthCm(mA, mB)} cm</b>
+                <b>{lengthCm(tapeChip.shown.a, tapeChip.shown.b)} cm</b>
                 <span>Drag an end to adjust</span>
               </>
-            ) : mA ? (
+            ) : tapeChip.shown.a ? (
               'Tap where it ends'
             ) : (
               'Tap where it starts'

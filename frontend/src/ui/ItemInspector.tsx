@@ -295,7 +295,7 @@ export function ItemInspector() {
           </div>
           <div className="hex-input">
             <input type="color" disabled={group} value={item.colorHex} onChange={(e) => updateItem(item.id, { colorHex: e.target.value })} />
-            <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>{item.colorHex}</span>
+            <span className="hex-text">{item.colorHex}</span>
           </div>
         </div>
       )}

@@ -193,17 +193,17 @@ export function LibraryPanel() {
         </>
       )}
 
-      <div className="panel-title" style={{ marginTop: 18 }}>
+      <div className="panel-title">
         WoonSpot XXL sofas
       </div>
       <WoonspotGrid entries={WOONSPOT_CATALOG} onAdd={addFromCatalog} showPrice={showPrice} />
 
-      <div className="panel-title" style={{ marginTop: 18 }}>
+      <div className="panel-title">
         WoonSpot XXL boxsprings
       </div>
       <WoonspotGrid entries={WOONSPOT_BED_CATALOG} onAdd={addFromCatalog} showPrice={showPrice} />
 
-      <div className="panel-title" style={{ marginTop: 18 }}>
+      <div className="panel-title">
         Basic shapes
       </div>
       <div className="library-grid">
@@ -218,7 +218,7 @@ export function LibraryPanel() {
         })}
       </div>
 
-      <div className="panel-title" style={{ marginTop: 18 }}>
+      <div className="panel-title">
         Add custom item
       </div>
       {!customOpen ? (

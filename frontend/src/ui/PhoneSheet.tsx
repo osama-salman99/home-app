@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { LEAVE_MS } from './useLinger';
 
 /**
  * The phone's bottom sheet: slides up over the lower part of the view, with a grabber, a title and a close
@@ -32,11 +33,10 @@ export function PhoneSheet({
       setClosing(false);
     } else if (shown) {
       setClosing(true);
-      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const t = window.setTimeout(() => {
         setShown(false);
         setClosing(false);
-      }, reduce ? 150 : 220);
+      }, LEAVE_MS);
       return () => window.clearTimeout(t);
     }
   }, [open, shown]);

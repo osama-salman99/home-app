@@ -1,4 +1,5 @@
 import { useLayoutStore } from '../state/layoutStore';
+import { useLinger } from './useLinger';
 
 /**
  * The phone's Undo: a round button stacked on top of the lock that takes back the last change to the
@@ -11,10 +12,11 @@ import { useLayoutStore } from '../state/layoutStore';
 export function UndoButton() {
   const canUndo = useLayoutStore((s) => s.past.length > 0);
   const undo = useLayoutStore((s) => s.undo);
-  if (!canUndo) return null;
+  const { shown, leaving } = useLinger(canUndo || null);
+  if (!shown) return null;
 
   return (
-    <button className="m-undo" onClick={undo} aria-label="Undo the last change" title="Undo">
+    <button className={`m-undo ${leaving ? 'leaving' : ''}`} onClick={undo} aria-label="Undo the last change" title="Undo">
       <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
         <path
           d="M7.5 5 4 8.5 7.5 12M4.5 8.5h7a4.5 4.5 0 0 1 0 9H9"

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDesignsStore } from '../state/designsStore';
 import { useSensorStore, type SensorOutline } from '../state/sensorStore';
+import { useLinger } from './useLinger';
 
 /**
  * Looking back at what the living-room sensor saw: a strip of the recorded days (darker where nobody was, in Home's colour
@@ -32,11 +33,12 @@ export function SensorTimeline() {
   const signedIn = useDesignsStore((s) => s.authenticated);
   const on = useSensorStore((s) => s.showPerson || s.showSight);
   const status = useSensorStore((s) => s.status);
-  if (!signedIn || !on || status === 'unreachable') return null;
-  return <Timeline />;
+  const { shown, leaving } = useLinger((signedIn && on && status !== 'unreachable') || null);
+  if (!shown) return null;
+  return <Timeline leaving={leaving} />;
 }
 
-function Timeline() {
+function Timeline({ leaving }: { leaving: boolean }) {
   const at = useSensorStore((s) => s.at);
   const playing = useSensorStore((s) => s.playing);
   const speed = useSensorStore((s) => s.speed);
@@ -69,7 +71,7 @@ function Timeline() {
   const when = live ? null : moment(at, now);
 
   return (
-    <div className={`sensor-timeline ${live ? 'is-live' : 'is-past'}`} role="group" aria-label="Sensor history">
+    <div className={`sensor-timeline ${live ? 'is-live' : 'is-past'} ${leaving ? 'leaving' : ''}`} role="group" aria-label="Sensor history">
       <div className="st-row">
         <button
           className="st-play"

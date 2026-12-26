@@ -25,7 +25,7 @@ export function ShoppingListPanel() {
   }
 
   return (
-    <div className="panel-section" style={{ borderBottom: 'none' }}>
+    <div className="panel-section">
       <table className="shopping-table">
         <thead>
           <tr>

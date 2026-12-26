@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDisplayOptions } from './displayOptions';
 import { Segments } from './LayersSheet';
+import { useLinger } from './useLinger';
 
 /**
  * Everything that changes what you *see* (and the one thing that changes how dragging behaves),
@@ -18,6 +19,7 @@ import { Segments } from './LayersSheet';
  */
 export function DisplayMenu() {
   const [open, setOpen] = useState(false);
+  const { shown, leaving } = useLinger(open || null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const { groups: overlays, editing } = useDisplayOptions();
 
@@ -56,8 +58,8 @@ export function DisplayMenu() {
         </svg>
       </button>
 
-      {open && (
-        <div className="display-panel" role="group" aria-label="Display options">
+      {shown && (
+        <div className={`display-panel ${leaving ? 'leaving' : ''}`} role="group" aria-label="Display options">
           {overlays.map((g) => (
             <div className="display-group" key={g.group}>
               <div className="display-group-title">{g.group}</div>
@@ -74,7 +76,7 @@ export function DisplayMenu() {
           ))}
 
           {/* Not a visibility toggle, so it sits below a rule rather than pretending to be one. */}
-          <div className="display-group display-group-alt">
+          <div className="display-group">
             <div className="display-group-title">Editing</div>
             <ToggleRow label={editing.label} hint={editing.hint} on={editing.on} set={editing.set} />
           </div>
