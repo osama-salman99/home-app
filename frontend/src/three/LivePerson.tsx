@@ -79,10 +79,19 @@ function Mark({ sensor, online }: { sensor: Place; online: boolean }) {
           <meshBasicMaterial color={FAN} transparent opacity={0.13} depthWrite={false} side={THREE.DoubleSide} />
         </mesh>
       )}
-      <mesh position={[sensor.x, sensor.height, sensor.z]} rotation={[0, -sensor.facing, 0]}>
-        <boxGeometry args={[0.04, 0.09, 0.09]} />
-        <meshStandardMaterial color={online ? '#f4f4f4' : '#8a8f98'} emissive={PERSON} emissiveIntensity={online ? 0.6 : 0} />
-      </mesh>
+      {/* A white box with a small light in front, as on the wall; it glows just enough to be found at night. */}
+      <group position={[sensor.x, sensor.height, sensor.z]} rotation={[0, -sensor.facing, 0]}>
+        <mesh>
+          <boxGeometry args={[0.04, 0.09, 0.09]} />
+          <meshStandardMaterial color={online ? '#f4f4f4' : '#8a8f98'} emissive="#ffffff" emissiveIntensity={online ? 0.22 : 0} />
+        </mesh>
+        {online && (
+          <mesh position={[0.021, 0.022, 0]} rotation={[0, Math.PI / 2, 0]}>
+            <circleGeometry args={[0.009, 16]} />
+            <meshBasicMaterial color={PERSON} toneMapped={false} />
+          </mesh>
+        )}
+      </group>
     </group>
   );
 }
