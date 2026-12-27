@@ -27,8 +27,13 @@ export type SeenSensor = {
   range: RangeEcho | null;
 };
 
-/** Someone on the floor. `n` stays theirs from one moment to the next, so a figure can follow them. */
-export type SeenPerson = { n: number; x: number; z: number };
+export type Posture = 'STANDING' | 'SITTING' | 'LYING';
+
+/**
+ * Someone on the floor. `n` stays theirs from one moment to the next, so a figure can follow them. The lights service
+ * says how they are; where it can't tell, they stand.
+ */
+export type SeenPerson = { n: number; x: number; z: number; posture: Posture };
 
 /** Everything the sensors saw at one moment. */
 export type HomeMoment = { at: number; people: SeenPerson[]; sensors: SeenSensor[] };
@@ -36,7 +41,7 @@ export type HomeMoment = { at: number; people: SeenPerson[]; sensors: SeenSensor
 /** As the lights service sends it: facing in degrees, and people without a number. */
 export type SentMoment = {
   at: number;
-  people: Array<{ x: number; z: number }>;
+  people: Array<{ x: number; z: number; posture?: Posture | null }>;
   sensors: Array<Omit<SeenSensor, 'place'> & { place: Place | null }>;
 };
 
@@ -72,7 +77,12 @@ const BRISK = 2;
  * pairs first; anyone else gets a free number. `before` null starts over, after a jump in time.
  */
 export function nextMoment(sent: SentMoment, before: HomeMoment | null, last: HomeMoment | null): HomeMoment {
-  const spots = sent.people.map(onFloor).filter((p) => p !== null).slice(0, MOST_PEOPLE);
+  const spots = sent.people
+    .flatMap((p) => {
+      const at = onFloor(p);
+      return at ? [{ ...at, posture: p.posture ?? ('STANDING' as const) }] : [];
+    })
+    .slice(0, MOST_PEOPLE);
   const reach = before ? JITTER + (BRISK * Math.min(5000, Math.abs(sent.at - before.at))) / 1000 : 0;
   const pairs = spots
     .flatMap((p, i) => (before?.people ?? []).map((q) => ({ i, n: q.n, d: Math.hypot(p.x - q.x, p.z - q.z) })))

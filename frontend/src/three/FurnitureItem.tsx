@@ -5,6 +5,7 @@ import { TransformControls, Edges } from '@react-three/drei';
 import type { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { PlacedItem } from '../lib/types';
+import { pieceName } from './surface';
 import { cmToM, mToCm } from '../lib/units';
 import { useLayoutStore } from '../state/layoutStore';
 import { FurnitureMesh } from './FurnitureMeshes';
@@ -175,6 +176,7 @@ export const FurnitureItem = memo(function FurnitureItem({ item }: { item: Place
     <Later weight={1}>
       <group
         ref={setRef}
+        name={pieceName(item.id)}
         userData={IS_RUG.test(item.shape) ? undefined : PIECE}
         position={[cmToM(item.x), cmToM(item.y ?? 0), cmToM(item.z)]}
         rotation={[0, THREE.MathUtils.degToRad(item.rotationDeg), 0]}

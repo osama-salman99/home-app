@@ -23,7 +23,8 @@ check that everything fits before you buy it. Built for someone furnishing a hom
 - **Several designs:** save, rename, duplicate and delete layouts, pick the one that opens by default, and export a
   shopping list of everything placed as a CSV file.
 - **Optional live layer:** when connected to a home lights service, it can show the real ceiling lights as they are
-  now, the people its presence sensors see, what those sensors can see, and a timeline to replay the past week.
+  now, the people its presence sensors see (standing, sitting or lying), what those sensors can see, and a timeline to
+  replay the past week.
 
 Anyone can open the planner and look around without signing in. Saving designs, and seeing where the apartment
 actually is (its address, aerial photo and exact position), needs the owner's sign-in.
