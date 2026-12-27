@@ -2832,6 +2832,8 @@ input[type='range']::-moz-range-thumb {
   align-items: center;
   gap: 8px;
   margin: 0 0 10px;
+  /* Clear of the sheet's rounded corner, which cuts off what starts at its edge. */
+  padding-left: 12px;
   font-size: var(--f-s);
   color: var(--text);
 }
