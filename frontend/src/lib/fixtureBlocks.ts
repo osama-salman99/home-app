@@ -13,6 +13,8 @@ export const WORKTOP_THICKNESS = 0.04;
 export const WORKTOP_TOP = WORKTOP_UNDERSIDE + WORKTOP_THICKNESS;
 /** Wall units and the fridge tower stop here. */
 export const KITCHEN_TOP = 2.2;
+/** The tall unit (fridge, oven, top cupboard) is this wide. */
+export const TALL_UNIT = 0.59;
 /** The space for a 600 dishwasher under the worktop. */
 export const DISHWASHER_SPACE = 0.6;
 
@@ -32,12 +34,12 @@ export const DRYER = { h: 0.85, w: 0.6, d: 0.6, door: 0.05 };
 export const STACK_KIT = { h: 0.045, w: 0.625, d: 0.612 };
 
 /**
- * The kitchen run read from its fridge end: fridge 600 | filler 300 | hob 600 | cabinet 460 | sink 450, then the
+ * The kitchen run read from its fridge end: fridge 590 | filler 300 | hob 600 | cabinet 460 | sink 450, then the
  * dishwasher's space, then the worktop's end panel down to the floor at the open end, taking what is left.
  */
 export function kitchenRunLayout(f: Of<'kitchenRun'>) {
   const zEnd = f.z2;
-  const fridgeZ0 = zEnd - 0.6;
+  const fridgeZ0 = zEnd - TALL_UNIT;
   const hobZ1 = fridgeZ0 - 0.3;
   const hobZ0 = hobZ1 - 0.6;
   const sinkZ1 = hobZ0 - 0.46;
