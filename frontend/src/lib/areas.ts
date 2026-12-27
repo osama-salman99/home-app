@@ -1,5 +1,6 @@
 import { IN_X0, IN_X1, IN_Z0, IN_Z1 } from './dimensions';
 import { APARTMENT } from './apartment';
+import { SLACK } from './sensor';
 
 /**
  * The areas the lights service's presence rule follows, as the apartment file draws them, in its order. What is
@@ -13,9 +14,6 @@ export const AREAS: Record<Area, { x0: number; x1: number; z0: number; z1: numbe
 );
 
 const GAPS = APARTMENT.areaGaps ?? [];
-
-/** A reading up to this far beyond an outer wall is someone against that wall; further is nobody in the flat. */
-const SLACK = 0.5;
 
 /** The area a floor spot is in, or null: a gap between areas, a part of the flat in no area, or outside it. */
 export function areaOf(x: number, z: number): Area | null {

@@ -23,7 +23,7 @@ check that everything fits before you buy it. Built for someone furnishing a hom
 - **Several designs:** save, rename, duplicate and delete layouts, pick the one that opens by default, and export a
   shopping list of everything placed as a CSV file.
 - **Optional live layer:** when connected to a home lights service, it can show the real ceiling lights as they are
-  now, the people a presence sensor sees, what that sensor can see, and a timeline to replay the past week.
+  now, the people its presence sensors see, what those sensors can see, and a timeline to replay the past week.
 
 Anyone can open the planner and look around without signing in. Saving designs, and seeing where the apartment
 actually is (its address, aerial photo and exact position), needs the owner's sign-in.
@@ -47,7 +47,7 @@ actually is (its address, aerial photo and exact position), needs the owner's si
 - **Product catalogue:** a JSON list of products, loaded from an address you configure, outside the app's code, so
   it can change without a new release. A tiny made-up sample ships in `frontend/public/sample-products.json`; the
   `Product` type in `frontend/src/lib/types.ts` describes the format.
-- **Live layer:** the browser talks to the lights service directly (`/api/sensor` and
+- **Live layer:** the browser talks to the lights service directly (`/api/planner/sensors/*` and
   `/api/planner/lights/live` on it), with the visitor's own login cookie. Without that service the layer is simply
   absent and every ceiling light is drawn off.
 

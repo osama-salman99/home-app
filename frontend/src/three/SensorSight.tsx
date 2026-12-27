@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
+import { useShallow } from 'zustand/react/shallow';
 import * as THREE from 'three';
 import { AREAS, areaOf, type Area } from '../lib/areas';
 import { IN_X0, IN_X1, IN_Z0, IN_Z1 } from '../lib/dimensions';
-import { toFloor, type Placement } from '../lib/sensor';
-import { sensorAt, useSensorStore } from '../state/sensorStore';
+import type { Place } from '../lib/sensor';
+import { useSensorStore } from '../state/sensorStore';
 
 /** Groups whose contents the sight view redraws as lines: the furniture and the fixed fittings, never the walls. */
 export const SIGHT_SKIN = 'sight-skin';
@@ -25,11 +26,11 @@ const STEP = 0.12;
 
 
 /**
- * What the living-room sensor "sees": the flat's furniture and fittings drawn as green dashed outlines, and a
- * fabric of lines hanging across the flat that its echo bends. Each of the range radar's distance bands pulls
- * the fabric down by how strongly it echoes (moving things more than still ones), and every person the tracker
- * follows sinks a deep well into it, drawing the lines around them in. From straight above, the wells read as
- * lines bunching together and glowing. Under the fabric, each of the three areas the lights rule follows (the
+ * What the sensors "see" together: the flat's furniture and fittings drawn as green dashed outlines, and a fabric of
+ * lines hanging across the flat that their echoes bend. Each of a range radar's distance bands pulls the fabric down
+ * by how strongly it echoes (moving things more than still ones; where two sensors reach, the stronger echo counts),
+ * and every person sinks a deep well into it, drawing the lines around them in. From straight above, the wells read
+ * as lines bunching together and glowing. Under the fabric, each of the three areas the lights rule follows (the
  * living room, the bedroom, the kitchen with the hall) lights up from the floor while someone stands in it.
  */
 export function SensorSight() {
@@ -171,7 +172,7 @@ function MatrixSkin() {
 const AREA_FILL = 0.2;
 const AREA_EDGE = 0.75;
 
-/** The three areas, each lit from the floor while a person the tracker follows stands in it. */
+/** The three areas, each lit from the floor while a person any sensor sees stands in it. */
 function Occupied() {
   return (
     <>
@@ -210,16 +211,7 @@ function AreaGlow({ area }: { area: Area }) {
   );
 
   useFrame((_, dt) => {
-    const state = useSensorStore.getState();
-    const reading = state.reading;
-    const live = reading?.online ? reading : null;
-    const sensor = sensorAt(state)!;
-    const someone =
-      !!live &&
-      live.tracker.targets.some((t) => {
-        const p = toFloor(t.x, t.y, sensor);
-        return areaOf(p.x, p.z) === area;
-      });
+    const someone = useSensorStore.getState().home?.people.some((p) => areaOf(p.x, p.z) === area) ?? false;
     const k = 1 - Math.exp(-Math.min(dt, 0.1) * 6);
     const m = fill.current;
     if (m) m.opacity += ((someone ? AREA_FILL : 0) - m.opacity) * k;
@@ -241,15 +233,17 @@ function AreaGlow({ area }: { area: Area }) {
 // ---------------------------------------------------------------------------------------------------------------
 // The fabric
 
+/** One sensor's view of the points: straight-line distance to each, and how far inside its edge it is (0 to 1). */
+type View = { number: number; reach: Float32Array; inside: Float32Array };
+
 type Grid = {
   cols: number;
   rows: number;
   /** Each point's resting place on the floor. */
   x: Float32Array;
   z: Float32Array;
-  /** Where each point sits in the range radar's view: straight-line distance, and how far inside its edge (0 to 1). */
-  reach: Float32Array;
-  inside: Float32Array;
+  /** Where each point sits in each sensor's range radar's view. */
+  views: View[];
   /** The pull being eased towards, and where it has got to. */
   depth: Float32Array;
   pullX: Float32Array;
@@ -257,29 +251,18 @@ type Grid = {
   geometry: THREE.BufferGeometry;
 };
 
-/** The fabric, with how far each point is from the sensor standing at `sensor`, and whether it can see there. */
-function buildGrid(sensor: Placement): Grid {
-  const drop = sensor.height - FABRIC_Y;
-  const ahead = { x: Math.cos(sensor.facing), z: Math.sin(sensor.facing) };
+/** The fabric, with no sensor looking at it yet. */
+function buildGrid(): Omit<Grid, 'views'> {
   const cols = Math.ceil((IN_X1 - IN_X0) / STEP) + 1;
   const rows = Math.ceil((IN_Z1 - IN_Z0) / STEP) + 1;
   const n = cols * rows;
   const x = new Float32Array(n);
   const z = new Float32Array(n);
-  const reach = new Float32Array(n);
-  const inside = new Float32Array(n);
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const i = r * cols + c;
       x[i] = Math.min(IN_X1, IN_X0 + c * STEP);
       z[i] = Math.min(IN_Z1, IN_Z0 + r * STEP);
-      const dx = x[i] - sensor.x;
-      const dz = z[i] - sensor.z;
-      const d = Math.hypot(dx, dz);
-      const angle = Math.acos(Math.max(-1, Math.min(1, (dx * ahead.x + dz * ahead.z) / (d || 1))));
-      reach[i] = Math.hypot(d, drop);
-      // Fades out over the last 12 degrees of the view, so the edge is soft rather than a cliff.
-      inside[i] = Math.max(0, Math.min(1, (RANGE_HALF - angle) / (0.21)));
     }
   }
   const index: number[] = [];
@@ -300,13 +283,29 @@ function buildGrid(sensor: Placement): Grid {
     rows,
     x,
     z,
-    reach,
-    inside,
     depth: new Float32Array(n),
     pullX: new Float32Array(n),
     pullZ: new Float32Array(n),
     geometry,
   };
+}
+
+/** How far each point of the fabric is from a sensor hanging at `sensor`, and whether it can see there. */
+function viewFrom(number: number, sensor: Place, { x, z }: Pick<Grid, 'x' | 'z'>): View {
+  const drop = sensor.height - FABRIC_Y;
+  const ahead = { x: Math.cos(sensor.facing), z: Math.sin(sensor.facing) };
+  const reach = new Float32Array(x.length);
+  const inside = new Float32Array(x.length);
+  for (let i = 0; i < x.length; i++) {
+    const dx = x[i] - sensor.x;
+    const dz = z[i] - sensor.z;
+    const d = Math.hypot(dx, dz);
+    const angle = Math.acos(Math.max(-1, Math.min(1, (dx * ahead.x + dz * ahead.z) / (d || 1))));
+    reach[i] = Math.hypot(d, drop);
+    // Fades out over the last 12 degrees of the view, so the edge is soft rather than a cliff.
+    inside[i] = Math.max(0, Math.min(1, (RANGE_HALF - angle) / 0.21));
+  }
+  return { number, reach, inside };
 }
 
 /** A gate's echo, 0 to 1, read between two gates so the bands blend into each other. */
@@ -322,22 +321,28 @@ function echoAt(r: number, gate: number, move: Array<number | null>, still: Arra
 }
 
 function Fabric() {
-  const sensor = useSensorStore(sensorAt)!;
-  const grid = useMemo(() => buildGrid(sensor), [sensor]);
+  // Each place stays the same object while its sensor hangs there, so the views are worked out again only after a move.
+  const numbers = useSensorStore(useShallow((s) => s.home?.sensors.map((o) => o.number) ?? []));
+  const places = useSensorStore(useShallow((s) => s.home?.sensors.map((o) => o.place) ?? []));
+  const cloth = useMemo(buildGrid, []);
+  const grid = useMemo<Grid>(
+    () => ({ ...cloth, views: places.flatMap((p, i) => (p ? [viewFrom(numbers[i], p, cloth)] : [])) }),
+    [cloth, numbers, places],
+  );
   const line = useMemo(
     () =>
       new THREE.LineSegments(
-        grid.geometry,
+        cloth.geometry,
         new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }),
       ),
-    [grid],
+    [cloth],
   );
   useEffect(
     () => () => {
-      grid.geometry.dispose();
+      cloth.geometry.dispose();
       (line.material as THREE.Material).dispose();
     },
-    [grid, line],
+    [cloth, line],
   );
   line.raycast = () => {};
   line.frustumCulled = false;
@@ -345,11 +350,13 @@ function Fabric() {
   const color = useMemo(() => new THREE.Color(), []);
 
   useFrame((_, dt) => {
-    const state = useSensorStore.getState();
-    const reading = state.reading;
-    const live = reading?.online ? reading : null;
-    const people = live ? live.tracker.targets.map((t) => toFloor(t.x, t.y, sensorAt(state)!)) : [];
-    const range = live?.range;
+    const home = useSensorStore.getState().home;
+    const people = home?.people ?? [];
+    // Only the sensors that answer: one that is off neither bends the fabric nor lights the floor it would cover.
+    const looking = grid.views.flatMap((view) => {
+      const range = home?.sensors.find((s) => s.number === view.number)?.range;
+      return range ? [{ view, range }] : [];
+    });
     const k = 1 - Math.exp(-Math.min(dt, 0.1) * 6);
     const pos = grid.geometry.getAttribute('position') as THREE.BufferAttribute;
     const col = grid.geometry.getAttribute('color') as THREE.BufferAttribute;
@@ -360,9 +367,15 @@ function Fabric() {
       let depth = 0;
       let px = 0;
       let pz = 0;
-      if (range && grid.inside[i] > 0) {
-        depth += ECHO_DEPTH * grid.inside[i] * echoAt(grid.reach[i], range.gate, range.moveGates, range.stillGates);
+      let inside = 0;
+      let echo = 0;
+      for (const { view, range } of looking) {
+        const v = view.inside[i];
+        if (v <= 0) continue;
+        inside = Math.max(inside, v);
+        echo = Math.max(echo, v * echoAt(view.reach[i], range.gate, range.moveGates, range.stillGates));
       }
+      depth += ECHO_DEPTH * echo;
       for (const p of people) {
         const dx = grid.x[i] - p.x;
         const dz = grid.z[i] - p.z;
@@ -379,7 +392,7 @@ function Fabric() {
       pos.setXYZ(i, grid.x[i] + grid.pullX[i], FABRIC_Y - grid.depth[i], grid.z[i] + grid.pullZ[i]);
       color.copy(DIM).lerp(BRIGHT, Math.min(1, grid.depth[i] / 0.3));
       // Calm where nothing echoes, so the outlines still read; bright where the fabric bends.
-      col.setXYZW(i, color.r, color.g, color.b, 0.1 + 0.35 * grid.inside[i] + 0.55 * Math.min(1, grid.depth[i] / 0.15));
+      col.setXYZW(i, color.r, color.g, color.b, 0.1 + 0.35 * inside + 0.55 * Math.min(1, grid.depth[i] / 0.15));
     }
     pos.needsUpdate = true;
     col.needsUpdate = true;

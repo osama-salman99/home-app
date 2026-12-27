@@ -116,19 +116,21 @@ function Tile({ row, warn }: { row: DisplayRow; warn?: boolean }) {
  * while it is on. The view stays visible above the sheet, so a flip shows at once.
  */
 export function LayersSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { groups, editing, sensorStatus } = useDisplayOptions();
+  const { groups, editing, sensorStatus, sensorsOff } = useDisplayOptions();
   const rows = [...groups.flatMap((g) => g.rows), editing];
   const choices = groups.flatMap((g) => (g.choice ? [g.choice] : []));
   const live = groups.find((g) => g.group === 'Live');
-  // A problem appears only while it applies: the live tiles are on but the lights service can't be reached.
-  const liveDown = !!live && sensorStatus === 'unreachable' && live.rows.some((r) => r.on);
+  // A problem appears only while it applies: a live tile is on, but the lights service can't be reached or a sensor is off.
+  const liveOn = !!live && live.rows.some((r) => r.on);
+  const liveDown = liveOn && sensorStatus === 'unreachable';
+  const problem = liveDown ? liveHint(sensorStatus, null) : liveOn ? sensorsOff : null;
 
   return (
     <PhoneSheet open={open} onClose={onClose} title="Layers" className="l-sheet">
-      {liveDown && (
+      {problem && (
         <p className="l-note" role="status">
           <span className="l-note-dot" aria-hidden="true" />
-          {liveHint(sensorStatus)}
+          {problem}
         </p>
       )}
       {choices.map((c) => (

@@ -1,23 +1,23 @@
 import { create } from 'zustand';
 import { HOME_CONTROL } from '../lib/apartment';
-import { fromSent, placementAt, type Placement, type Recalibration, type SensorReading, type SentPlacement } from '../lib/sensor';
+import { nextMoment, nothingSeen, sensorsOff, type HomeMoment, type SentMoment } from '../lib/sensor';
 
 /**
- * The live sensor, read from the lights service (HOME_CONTROL) with the visitor's login cookie, which every site
- * under the same domain shares. The stream is open only while something on screen uses it, and someone who isn't
+ * The home's sensors together, read from the lights service (HOME_CONTROL) with the visitor's login cookie, which every
+ * site under the same domain shares. The stream is open only while something on screen uses it, and someone who isn't
  * signed in gets nothing: the service answers them with its login wall, which the browser refuses to hand to this
  * page. A planner without the service never opens it.
  */
-const BASE = `${HOME_CONTROL}/api/sensor`;
+const BASE = `${HOME_CONTROL}/api/planner/sensors`;
 const LIVE_URL = `${BASE}/live`;
 
 export type SensorStatus = 'off' | 'connecting' | 'live' | 'unreachable';
 
-/** The recorded week, one letter a minute: `.` nothing recorded, `0` nobody, `s` someone still, `1`-`3` people. */
+/**
+ * The recorded week, one letter a minute: `.` nothing recorded, `0` nobody, `s` someone still, `1`-`3` people. Each is
+ * the most any one sensor saw, so people in different rooms can be more than it says.
+ */
 export type SensorOutline = { from: number; step: number; minutes: string };
-
-type Frame = { at: number; reading: SensorReading | null };
-
 
 /** How much is fetched at once while playing, and when the next stretch is asked for. */
 const CHUNK_S = 30;
@@ -27,16 +27,15 @@ const SPEEDS = [1, 2, 4, 8];
 
 type SensorState = {
   showPerson: boolean;
-  /** The flat as the sensor's echo sees it: everything in green lines over a fabric the echo bends. */
+  /** The flat as the sensors' echoes see it: everything in green lines over a fabric the echoes bend. */
   showSight: boolean;
   status: SensorStatus;
-  /** What the views show: the live reading, or the recorded one at {@link at}. */
-  reading: SensorReading | null;
+  /** What the views show: what the sensors see now, or saw at {@link at}. Null until they are first heard. */
+  home: HomeMoment | null;
   /** The moment being played back (ms since 1970), or null while showing live. */
   at: number | null;
-  /** Where the sensor stands now, as the lights service last said (null until it has), and each time it placed itself again. */
-  placement: Placement | null;
-  recalibrations: Recalibration[];
+  /** Which sensors don't answer now, in words; null while all do. */
+  off: string | null;
   playing: boolean;
   /** How many times faster than real time playback runs. */
   speed: number;
@@ -57,52 +56,22 @@ type Set = (s: Partial<SensorState>) => void;
 type Get = () => SensorState;
 
 let source: EventSource | null = null;
-let placementTimer: number | null = null;
-
-/** Where the sensor stood at the moment shown: live, or the moment being looked back at. */
-export function sensorAt(s: Pick<SensorState, 'placement' | 'recalibrations' | 'at'>): Placement | null {
-  return s.placement && placementAt(s.placement, s.recalibrations, s.at);
-}
-
-type SentRecalibration = { movedAt: number; from: SentPlacement; to: SentPlacement };
-
-/** Asks the lights service where the sensor stands; a place that hasn't changed keeps the same objects, so nothing redraws. */
-function loadPlacement(set: Set, get: Get) {
-  fetch(`${BASE}/placement`, { credentials: 'include' })
-    .then((r) => (r.ok ? r.json() : null))
-    .then((p: { placement: SentPlacement; recalibrations: SentRecalibration[] } | null) => {
-      if (!p) return;
-      const same = (a: Placement, b: Placement) => a.x === b.x && a.z === b.z && a.height === b.height && a.facing === b.facing;
-      const now = fromSent(p.placement);
-      const moves = p.recalibrations.map((m) => ({ movedAt: m.movedAt, from: fromSent(m.from), to: fromSent(m.to) }));
-      const s = get();
-      const unchanged =
-        !!s.placement &&
-        same(now, s.placement) &&
-        moves.length === s.recalibrations.length &&
-        moves.every((m, i) => m.movedAt === s.recalibrations[i].movedAt && same(m.to, s.recalibrations[i].to));
-      if (!unchanged) set({ placement: now, recalibrations: moves });
-    })
-    .catch(() => {
-      /* signed out or unreachable: drawn from where it last stood */
-    });
-}
+/** The latest live moment, kept while looking back, so going back to live shows it at once. */
+let latest: HomeMoment | null = null;
 
 function connect(set: Set, get: Get) {
   if (source || !HOME_CONTROL) return;
   set({ status: 'connecting' });
-  loadPlacement(set, get);
-  // A move is noticed within minutes; checking every minute while the views are on is plenty.
-  placementTimer = window.setInterval(() => loadPlacement(set, get), 60_000);
   const es = new EventSource(LIVE_URL, { withCredentials: true });
   source = es;
-  es.addEventListener('reading', (e) => {
+  es.addEventListener('home', (e) => {
     try {
-      const reading = JSON.parse((e as MessageEvent).data);
+      latest = nextMoment(JSON.parse((e as MessageEvent).data) as SentMoment, latest, latest);
+      const off = sensorsOff(latest);
       // Kept flowing while looking back, so going back to live is instant; it just isn't shown.
-      set(get().at === null ? { reading, status: 'live' } : { status: 'live' });
+      set(get().at === null ? { home: latest, off, status: 'live' } : { off, status: 'live' });
     } catch {
-      /* a garbled reading: the next one comes within a fifth of a second */
+      /* a garbled moment: the next one comes within a fifth of a second */
     }
   });
   // A dropped connection is retried by the browser on its own; a refused one (signed out, or the login wall's
@@ -116,16 +85,15 @@ function connect(set: Set, get: Get) {
 function disconnect(set: Set) {
   source?.close();
   source = null;
-  if (placementTimer !== null) window.clearInterval(placementTimer);
-  placementTimer = null;
+  latest = null;
   stopPlayback();
-  set({ status: 'off', reading: null, at: null, playing: false });
+  set({ status: 'off', home: null, off: null, at: null, playing: false });
 }
 
 /* ---------- playing the recorded week back ---------- */
 
-async function fetchFrames(at: number, seconds: number): Promise<Frame[]> {
-  const r = await fetch(`${BASE}/history/frames?at=${Math.round(at)}&seconds=${seconds}`, { credentials: 'include' });
+async function fetchFrames(at: number, seconds: number): Promise<SentMoment[]> {
+  const r = await fetch(`${BASE}/frames?at=${Math.round(at)}&seconds=${seconds}`, { credentials: 'include' });
   if (!r.ok) throw new Error(`frames ${r.status}`);
   return r.json();
 }
@@ -143,7 +111,9 @@ async function showMoment(set: Set, get: Get) {
       wanted = null;
       try {
         const [f] = await fetchFrames(t, 0);
-        if (get().at !== null && !get().playing) set({ reading: f?.reading ?? null });
+        const { at, playing, home } = get();
+        // Each moment picked by hand stands alone: who is who carries over only while time runs on.
+        if (at !== null && !playing) set({ home: f ? nextMoment(f, null, home) : home && nothingSeen(home, t) });
       } catch {
         /* the next drag asks again */
       }
@@ -154,7 +124,7 @@ async function showMoment(set: Set, get: Get) {
 }
 
 let timer: number | null = null;
-let buffer: Frame[] = [];
+let buffer: SentMoment[] = [];
 let fetching = false;
 // Where playback started, and when: the moment due now is from + time since began × speed.
 let from = 0;
@@ -197,10 +167,10 @@ function startPlayback(set: Set, get: Get) {
       get().goLive();
       return;
     }
-    let f: Frame | undefined;
+    let f: SentMoment | undefined;
     while (buffer.length && buffer[0].at <= due) f = buffer.shift();
     if (!f) return; // still loading
-    set({ at: f.at, reading: f.reading });
+    set({ at: f.at, home: nextMoment(f, s.home, s.home) });
     const last = buffer[buffer.length - 1];
     // The same few seconds' warning at any speed, so a fast playback never runs out of fetched frames.
     if (!last || last.at - f.at < ((CHUNK_S * 1000) / 3) * s.speed) void more((last?.at ?? f.at) + FRAME_MS);
@@ -217,10 +187,9 @@ export const useSensorStore = create<SensorState>((set, get) => {
     showPerson: false,
     showSight: false,
     status: 'off',
-    reading: null,
+    home: null,
+    off: null,
     at: null,
-    placement: null,
-    recalibrations: [],
     playing: false,
     speed: 1,
     jumps: 0,
@@ -245,7 +214,7 @@ export const useSensorStore = create<SensorState>((set, get) => {
     goLive: () => {
       stopPlayback();
       wanted = null;
-      set({ at: null, playing: false, reading: null, jumps: get().jumps + 1 });
+      set({ at: null, playing: false, home: latest, jumps: get().jumps + 1 });
     },
     setPlaying: (v) => {
       if (v && get().at === null) return;

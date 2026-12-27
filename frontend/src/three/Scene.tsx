@@ -550,8 +550,8 @@ export function Scene() {
   const signedIn = useDesignsStore((s) => s.authenticated);
   const showPerson = useSensorStore((s) => s.showPerson);
   const showSight = useSensorStore((s) => s.showSight);
-  // The sensor is drawn from where the lights service says it stands, so nothing of it shows before that answer.
-  const sensorPlaced = useSensorStore((s) => s.placement !== null);
+  // The sensors are drawn from where the lights service says they hang, so nothing of them shows before that answer.
+  const sensorsHeard = useSensorStore((s) => s.home !== null);
   // The haze is the horizon's colour, so it goes down with the sky after sunset.
   const light = useLightLevel().level;
   const fogColour = useMemo(
@@ -574,7 +574,7 @@ export function Scene() {
       // near-identically at phone size and keeps the 3D view smooth under touch.
       shadows={phone ? true : 'soft'}
       dpr={phone ? [1, 1.5] : [1, 2]}
-      // The live person, the sensor's sight and walking all move every frame, so they keep drawing
+      // The live people, the sensors' sight and walking all move every frame, so they keep drawing
       // nonstop; so does the test harness, which moves the camera by hand.
       frameloop={TEST || showPerson || showSight || viewMode === 'walk' || viewMode === 'free' ? 'always' : 'demand'}
       gl={{ antialias: !phone, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.25, powerPreference: 'high-performance' }}
@@ -611,7 +611,7 @@ export function Scene() {
         {/* Seen from straight above, the sky shader is a near-white sheet that blinds on a phone.
             Plan view gets a flat mid-tone warm stone instead (#e2dcd1 and #bdb5a8 were still too bright) — in both
             themes (charcoal was tried and rejected: the plan should read as a bright drawing). */}
-        {/* The sensor's sight is drawn in glowing green, so it gets a black night around it in every view. */}
+        {/* The sensors' sight is drawn in glowing green, so it gets a black night around it in every view. */}
         {(viewMode === 'plan' || showSight) && <color attach="background" args={[showSight ? '#000000' : '#aca497']} />}
         <SkyAndSun sky={viewMode !== 'plan' && !showSight} />
         {wantsBackdrop && (
@@ -626,8 +626,8 @@ export function Scene() {
         </Later>
         <CeilingLights />
         <BathroomCeilingLight />
-        {showPerson && sensorPlaced && <LivePerson />}
-        {showSight && sensorPlaced && <SensorSight />}
+        {showPerson && sensorsHeard && <LivePerson />}
+        {showSight && sensorsHeard && <SensorSight />}
 
         {/* Every mode, not just the overlay ones: standing in the room is exactly when you want to
             know how wide the wall in front of you is. The lines ignore depth, so they read as an

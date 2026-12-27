@@ -52,7 +52,7 @@ export interface DisplayGroup {
  * desktop's Display menu and the phone's Layers sheet both draw. Every row is phrased so that ON = "this is in
  * the render", which is why Walls reads as Walls and not "Hide walls": the store keeps the inverted flag.
  */
-export function useDisplayOptions(): { groups: DisplayGroup[]; editing: DisplayRow; sensorStatus: SensorStatus; signedIn: boolean; ready: boolean } {
+export function useDisplayOptions(): { groups: DisplayGroup[]; editing: DisplayRow; sensorStatus: SensorStatus; sensorsOff: string | null; signedIn: boolean; ready: boolean } {
   const viewMode = useLayoutStore((s) => s.viewMode);
   const showDimensions = useLayoutStore((s) => s.showDimensions);
   const setShowDimensions = useLayoutStore((s) => s.setShowDimensions);
@@ -82,6 +82,7 @@ export function useDisplayOptions(): { groups: DisplayGroup[]; editing: DisplayR
   const showSight = useSensorStore((s) => s.showSight);
   const setShowSight = useSensorStore((s) => s.setShowSight);
   const sensorStatus = useSensorStore((s) => s.status);
+  const sensorsOff = useSensorStore((s) => s.off);
 
   const lightMode = useSunClock((s) => s.lightMode);
   const setLightMode = useSunClock((s) => s.setLightMode);
@@ -131,13 +132,13 @@ export function useDisplayOptions(): { groups: DisplayGroup[]; editing: DisplayR
     groups.unshift({
       group: 'Live',
       rows: [
-        { key: 'person', label: 'Person', short: 'Person', icon: 'person', hint: liveHint(sensorStatus), on: showPerson, set: setShowPerson },
+        { key: 'person', label: 'People', short: 'People', icon: 'person', hint: liveHint(sensorStatus, sensorsOff), on: showPerson, set: setShowPerson },
         {
           key: 'sight',
           label: 'Sensor sight',
           short: 'Sensor view',
           icon: 'sight',
-          hint: sensorStatus === 'unreachable' ? liveHint(sensorStatus) : 'The flat as its echo sees it, areas with someone in them lit',
+          hint: sensorStatus === 'unreachable' ? liveHint(sensorStatus, null) : 'The flat as the sensors’ echoes see it, areas with someone in them lit',
           on: showSight,
           set: setShowSight,
         },
@@ -151,16 +152,16 @@ export function useDisplayOptions(): { groups: DisplayGroup[]; editing: DisplayR
     ? { key: 'pad', label: 'On-screen arrows', short: 'Arrows', icon: 'pad', hint: 'Touch pad for walking without a keyboard', on: showWalkPad, set: setShowWalkPad }
     : { key: 'snap', label: 'Snap to grid', short: 'Snap to grid', icon: 'snap', hint: '5 cm steps, 15° turns', on: gridSnap, set: setGridSnap };
 
-  return { groups, editing, sensorStatus, signedIn, ready };
+  return { groups, editing, sensorStatus, sensorsOff, signedIn, ready };
 }
 
-export function liveHint(status: SensorStatus): string {
+export function liveHint(status: SensorStatus, off: string | null): string {
   switch (status) {
     case 'connecting':
-      return 'Connecting to the sensor…';
+      return 'Connecting to the sensors…';
     case 'unreachable':
       return 'Can’t reach Home Control: sign in there first';
     default:
-      return 'Where the living-room sensor sees someone';
+      return off ?? 'Where the sensors see someone';
   }
 }

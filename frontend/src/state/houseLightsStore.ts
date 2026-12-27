@@ -3,7 +3,7 @@ import { HOME_CONTROL } from '../lib/apartment';
 
 /**
  * The real ceiling lights, as the lights service (HOME_CONTROL) last said: on/off, brightness and colour per bulb.
- * Read with the visitor's login cookie like the sensor; someone who isn't signed in gets nothing, and every bulb is
+ * Read with the visitor's login cookie like the sensors; someone who isn't signed in gets nothing, and every bulb is
  * drawn off. A planner without the service draws them off too.
  */
 const LIVE_URL = `${HOME_CONTROL}/api/planner/lights/live`;

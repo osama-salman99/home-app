@@ -4,10 +4,10 @@ import { useSensorStore, type SensorOutline } from '../state/sensorStore';
 import { useLinger } from './useLinger';
 
 /**
- * Looking back at what the living-room sensor saw: a strip of the recorded days (darker where nobody was, in Home's colour
+ * Looking back at what the sensors saw: a strip of the recorded days (darker where nobody was, in Home's colour
  * where someone was, brighter the more people), a handle to drag through it that catches on the moment someone
  * turns up when it passes close by, play to watch a moment unfold in
- * real time, and a way back to live. Shown over the 3D view while the person or the sensor sight is on.
+ * real time, and a way back to live. Shown over the 3D view while the people or the sensor sight are on.
  *
  * The strip only reaches as far back as there is recording, up to the week the lights service keeps, so it grows as
  * the days fill in rather than showing a week of nothing.
@@ -314,11 +314,12 @@ function describe(level: string): string {
       return 'nobody';
     case 's':
       return 'someone, not placed';
+    // A minute's letter is the most any one sensor saw; others may have been in another room.
     case '1':
-      return '1 person';
+      return 'someone';
     case '2':
     case '3':
-      return `${level} people`;
+      return `${level} or more people`;
     default:
       return 'not recorded';
   }

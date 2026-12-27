@@ -1,27 +1,33 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { useShallow } from 'zustand/react/shallow';
 import * as THREE from 'three';
 import { IN_X0, IN_X1, IN_Z0, IN_Z1 } from '../lib/dimensions';
-import { TRACKER_HALF, TRACKER_REACH, alongFloor, toFloor, type Placement } from '../lib/sensor';
-import { sensorAt, useSensorStore } from '../state/sensorStore';
+import { MOST_PEOPLE, TRACKER_HALF, TRACKER_REACH, alongFloor, type Place } from '../lib/sensor';
+import { useSensorStore } from '../state/sensorStore';
 
 const PERSON = '#ff7a45';
 const FAN = '#ffb38f';
-const SLOTS = [1, 2, 3]; // the tracker follows up to three people
+const SLOTS = Array.from({ length: MOST_PEOPLE }, (_, i) => i + 1);
+const NONE: number[] = [];
 const TRAIL_MS = 8000;
 const TRAIL_POINTS = 60;
 
 /**
- * Where the sensor puts people right now, standing in the real flat: a figure per person the tracker follows,
- * the floor they crossed in the last eight seconds, and the sensor itself with the floor it can see.
+ * Where the sensors put people right now, standing in the real flat: a figure per person, however many sensors see
+ * them, the floor they crossed in the last eight seconds, and each sensor itself with the floor it can see.
  *
- * The tracker only follows someone who moves a little; a person sitting perfectly still drops out after a few
+ * A tracker only follows someone who moves a little; a person sitting perfectly still drops out after a few
  * seconds. Positions arrive up to five times a second and the figure glides between them.
  */
 export function LivePerson() {
+  // Compared by their numbers, so the marks are not set up again five times a second.
+  const numbers = useSensorStore(useShallow((s) => s.home?.sensors.map((o) => o.number) ?? NONE));
   return (
     <group>
-      <SensorMark />
+      {numbers.map((n) => (
+        <SensorMark key={n} number={n} />
+      ))}
       {SLOTS.map((n) => (
         <Figure key={n} slot={n} />
       ))}
@@ -30,7 +36,7 @@ export function LivePerson() {
 }
 
 /** How far along the floor from the sensor, heading `dir`, to the flat's inner walls. */
-function toWall(dir: number, sensor: Placement): number {
+function toWall(dir: number, sensor: Place): number {
   const dx = Math.cos(dir);
   const dz = Math.sin(dir);
   const tx = dx > 0 ? (IN_X1 - sensor.x) / dx : dx < 0 ? (IN_X0 - sensor.x) / dx : Infinity;
@@ -38,10 +44,16 @@ function toWall(dir: number, sensor: Placement): number {
   return Math.min(tx, tz);
 }
 
-function SensorMark() {
-  // Where it stood at the moment shown: a moment from before it was moved is drawn from where it was then.
-  const sensor = useSensorStore(sensorAt)!;
-  // The floor the tracker covers, as a faint fan: worth seeing, because nobody outside it can show up.
+function SensorMark({ number }: { number: number }) {
+  // Where it hung at the moment shown: a moment from before it was moved is drawn from where it was then.
+  const place = useSensorStore((s) => s.home?.sensors.find((o) => o.number === number)?.place ?? null);
+  const online = useSensorStore((s) => s.home?.sensors.find((o) => o.number === number)?.online ?? false);
+  return place && <Mark sensor={place} online={online} />;
+}
+
+/** The sensor on its wall. One that is off stands grey, without the floor it would cover: it sees nobody there. */
+function Mark({ sensor, online }: { sensor: Place; online: boolean }) {
+  // The floor the tracker covers, as a faint fan: worth seeing, because nobody outside every fan can show up.
   const fan = useMemo(() => {
     const shape = new THREE.Shape();
     shape.moveTo(sensor.x, sensor.z);
@@ -62,12 +74,14 @@ function SensorMark() {
 
   return (
     <group>
-      <mesh geometry={fan} position={[0, 0.012, 0]} renderOrder={1}>
-        <meshBasicMaterial color={FAN} transparent opacity={0.13} depthWrite={false} side={THREE.DoubleSide} />
-      </mesh>
+      {online && (
+        <mesh geometry={fan} position={[0, 0.012, 0]} renderOrder={1}>
+          <meshBasicMaterial color={FAN} transparent opacity={0.13} depthWrite={false} side={THREE.DoubleSide} />
+        </mesh>
+      )}
       <mesh position={[sensor.x, sensor.height, sensor.z]} rotation={[0, -sensor.facing, 0]}>
         <boxGeometry args={[0.04, 0.09, 0.09]} />
-        <meshStandardMaterial color="#f4f4f4" emissive={PERSON} emissiveIntensity={0.6} />
+        <meshStandardMaterial color={online ? '#f4f4f4' : '#8a8f98'} emissive={PERSON} emissiveIntensity={online ? 0.6 : 0} />
       </mesh>
     </group>
   );
@@ -83,7 +97,7 @@ function Figure({ slot }: { slot: number }) {
   }, []);
   const trail = useRef<Array<{ x: number; z: number; t: number }>>([]);
   const target = useRef<{ x: number; z: number } | null>(null);
-  const seenAt = useRef('');
+  const seenAt = useRef(0);
   const jumpsSeen = useRef(0);
 
   const trailLine = useMemo(
@@ -99,20 +113,20 @@ function Figure({ slot }: { slot: number }) {
     const g = group.current;
     if (!g) return;
     const now = performance.now();
-    const state = useSensorStore.getState();
-    const { reading, jumps } = state;
+    const { home, jumps } = useSensorStore.getState();
     // The shown time jumped (a drag on the timeline, or back to live): the old trail belongs to another moment.
     if (jumps !== jumpsSeen.current) {
       jumpsSeen.current = jumps;
       trail.current = [];
       g.visible = false;
     }
-    const t = reading?.online ? reading.tracker.targets.find((p) => p.n === slot) : undefined;
-    if (t && reading && reading.heardAt + t.x + t.y !== seenAt.current) {
-      seenAt.current = reading.heardAt + t.x + t.y;
-      const p = toFloor(t.x, t.y, sensorAt(state)!);
-      target.current = p;
-      trail.current.push({ ...p, t: now });
+    const t = home?.people.find((p) => p.n === slot);
+    if (t && home && (home.at !== seenAt.current || !target.current)) {
+      // This number was someone else's until just now: their trail is not this person's.
+      if (!target.current) trail.current = [];
+      seenAt.current = home.at;
+      target.current = t;
+      trail.current.push({ x: t.x, z: t.z, t: now });
     }
     trail.current = trail.current.filter((p) => now - p.t < TRAIL_MS).slice(-TRAIL_POINTS);
     const pos = trailGeo.getAttribute('position') as THREE.BufferAttribute;
@@ -120,8 +134,7 @@ function Figure({ slot }: { slot: number }) {
     pos.needsUpdate = true;
     trailGeo.setDrawRange(0, trail.current.length);
 
-    // The sensor only reports a position when it changes, so someone standing still keeps their figure for as
-    // long as the latest reading still lists them.
+    // Someone standing still keeps their figure for as long as the latest moment still lists them.
     if (!t) {
       g.visible = false;
       target.current = null;

@@ -3122,9 +3122,9 @@ input[type='range']::-moz-range-thumb {
   color: var(--accent-strong);
 }
 
-/* ---------- sensor timeline (looking back at what the sensor saw) ---------- */
+/* ---------- sensor timeline (looking back at what the sensors saw) ---------- */
 
-/* Across the top of the view while the person or the sensor sight is on: the strip is the recorded days, the
+/* Across the top of the view while the people or the sensor sight are on: the strip is the recorded days, the
    handle the moment shown. Raised like the rest of the floating controls. */
 .sensor-timeline {
   --st-quiet: rgba(var(--lift), 0.16);
