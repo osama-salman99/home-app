@@ -51,6 +51,16 @@ export const PLAN_SIDE_START_PX = 62;
 export const PLATE_SIDE_PHONE_PX = 190;
 export const PLAN_SIDE_END_PX = 114;
 
+/** What lies over the top and bottom of the view for as long as it is open (the sensor timeline), in pixels. Unlike the
+ * plate it is wide enough to hide a whole end of the flat, so the drawing is fitted between the two. */
+export interface ViewCover {
+  top: number;
+  bottom: number;
+}
+export const NO_COVER: ViewCover = { top: 0, bottom: 0 };
+/** What the phone's heights strip adds above the timeline: two wrapped rows and the gap. */
+export const PLATE_ABOVE_PHONE_PX = 74;
+
 export interface PlanFrame {
   /** Pixels per metre — the orthographic camera's zoom. */
   zoom: number;

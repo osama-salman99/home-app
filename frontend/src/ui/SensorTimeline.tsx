@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useDesignsStore } from '../state/designsStore';
 import { useSensorStore, type SensorOutline } from '../state/sensorStore';
+import { useLayoutStore } from '../state/layoutStore';
+import { NO_COVER } from '../lib/planFit';
 import { useLinger } from './useLinger';
 
 /**
@@ -26,6 +28,8 @@ const RANK: Record<string, number> = { '.': 0, '0': 1, s: 2, '1': 3, '2': 4, '3'
 
 /** A drag or tap this close (CSS pixels) to where someone turns up lands exactly there. */
 const SNAP_PX = 12;
+/** Kept free between the timeline and whatever is next to it. */
+const GAP_PX = 8;
 /** Gaps narrower than this (CSS pixels) don't show in the strip, so they don't start a new stretch either. */
 const MERGE_PX = 3;
 
@@ -38,7 +42,39 @@ export function SensorTimeline() {
   return <Timeline leaving={leaving} />;
 }
 
+/**
+ * Tells the view which part of it the timeline takes, so the flat is framed beside it and never under it, and how far
+ * the other floating parts have to step aside (`--over` in styles.css). Measured, so it holds for every screen's layout.
+ */
+function useMakesRoom(leaving: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const view = el?.parentElement;
+    if (!el || !view || leaving) return;
+    const { setViewCover } = useLayoutStore.getState();
+    const measure = () => {
+      const top = el.offsetTop;
+      const end = top + el.offsetHeight;
+      const low = top > view.clientHeight - end;
+      setViewCover(low ? { top: 0, bottom: view.clientHeight - top + GAP_PX } : { top: end + GAP_PX, bottom: 0 });
+      view.style.setProperty('--over', `${el.offsetHeight + GAP_PX}px`);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    ro.observe(view);
+    return () => {
+      ro.disconnect();
+      setViewCover(NO_COVER);
+      view.style.removeProperty('--over');
+    };
+  }, [leaving]);
+  return ref;
+}
+
 function Timeline({ leaving }: { leaving: boolean }) {
+  const root = useMakesRoom(leaving);
   const at = useSensorStore((s) => s.at);
   const playing = useSensorStore((s) => s.playing);
   const speed = useSensorStore((s) => s.speed);
@@ -71,7 +107,7 @@ function Timeline({ leaving }: { leaving: boolean }) {
   const when = live ? null : moment(at, now);
 
   return (
-    <div className={`sensor-timeline ${live ? 'is-live' : 'is-past'} ${leaving ? 'leaving' : ''}`} role="group" aria-label="Sensor history">
+    <div ref={root} className={`sensor-timeline ${live ? 'is-live' : 'is-past'} ${leaving ? 'leaving' : ''}`} role="group" aria-label="Sensor history">
       <div className="st-row">
         <button
           className="st-play"

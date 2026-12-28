@@ -4,6 +4,7 @@ import { App } from './App';
 import { useLayoutStore } from './state/layoutStore';
 import { useDesignsStore } from './state/designsStore';
 import { rememberView } from './state/viewPrefs';
+import { useSensorStore } from './state/sensorStore';
 import { useMeasureStore } from './state/measureStore';
 import { startFirstFrame } from './lib/firstFrame';
 import { startModelDownloads } from './lib/shownModels';
@@ -17,10 +18,12 @@ if (typeof window !== 'undefined' && window.location.search.includes('test')) {
     __store: typeof useLayoutStore;
     __designs: typeof useDesignsStore;
     __measure: typeof useMeasureStore;
+    __sensors: typeof useSensorStore;
   };
   w.__store = useLayoutStore;
   w.__designs = useDesignsStore;
   w.__measure = useMeasureStore;
+  w.__sensors = useSensorStore;
 }
 
 // Opens the way it was left on this device: Plan or 3D, and every layer switch.

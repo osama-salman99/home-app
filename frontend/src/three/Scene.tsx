@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { brandColour } from '../lib/brand';
 import { MeasureLayer } from './MeasureLayer';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -39,8 +39,10 @@ import {
   PLAN_BAR_PHONE_PX,
   PLAN_SIDE_END_PX,
   PLAN_SIDE_START_PX,
+  PLATE_ABOVE_PHONE_PX,
   PLATE_SIDE_PHONE_PX,
   PLATE_STRIP_PHONE_PX,
+  type ViewCover,
 } from '../lib/planFit';
 import { BuildTurns, buildPending, Later } from './buildTurns';
 import { guardNewRenderer, onViewLost } from '../lib/gpuSafety';
@@ -177,8 +179,45 @@ const PLAN_UP_SIDE: [number, number, number] = [1, 0, 0];
 /** How far, in metres, the plan may be dragged past its own edge — enough to clear a dimension label. */
 const PAN_SLACK = 0.7;
 
+/** How long the flat takes to move over when the timeline comes or goes. */
+const COVER_MS = 260;
+
+/** The part of the view the timeline takes (state/layoutStore.ts), eased, so the flat glides out of its way. */
+function useViewCover(): ViewCover {
+  const goal = useLayoutStore((s) => s.viewCover);
+  const [cover, setCover] = useState(goal);
+  const shown = useRef(goal);
+  useEffect(() => {
+    const from = shown.current;
+    if (from.top === goal.top && from.bottom === goal.bottom) return;
+    const put = (k: number) => {
+      shown.current = k >= 1 ? goal : {
+        top: from.top + (goal.top - from.top) * k,
+        bottom: from.bottom + (goal.bottom - from.bottom) * k,
+      };
+      setCover(shown.current);
+    };
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      put(1);
+      return;
+    }
+    const began = performance.now();
+    let raf = 0;
+    const step = () => {
+      const t = Math.min(1, (performance.now() - began) / COVER_MS);
+      put(1 - (1 - t) ** 3);
+      if (t < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [goal]);
+  return cover;
+}
+
 function PlanRig({ isTransforming }: { isTransforming: boolean }) {
   const size = useThree((s) => s.size);
+  const invalidate = useThree((s) => s.invalidate);
+  const cover = useLayoutStore((s) => s.viewCover);
   const controls = useRef<React.ComponentRef<typeof OrbitControls> | null>(null);
   const showDimensions = useLayoutStore((s) => s.showDimensions);
   const showWallDims = useLayoutStore((s) => s.showWallDims);
@@ -187,43 +226,97 @@ function PlanRig({ isTransforming }: { isTransforming: boolean }) {
   const cam = useRef<THREE.OrthographicCamera>(null);
 
   const card = showDimensions || showWallDims || showAreas;
-  const side = isPhoneViewport() && size.width > size.height;
-  const frame = side ? planFrame(size.height, size.width, {
+  const phone = isPhoneViewport();
+  const side = phone && size.width > size.height;
+  const covered = cover.top + cover.bottom > 0;
+  // With the timeline open the phone's heights strip stands on top of it.
+  const under = cover.bottom + (phone && !side && card && cover.bottom > 0 ? PLATE_ABOVE_PHONE_PX : 0);
+  const clearH = Math.max(1, size.height - cover.top - under);
+  const frame = side ? planFrame(clearH, size.width, {
     dims: showDimensions,
     plate: false,
     topPx: PLAN_SIDE_START_PX + (card ? PLATE_SIDE_PHONE_PX : 0),
     barPx: PLAN_SIDE_END_PX,
-  }) : planFrame(size.width, size.height, {
+  }) : planFrame(size.width, clearH, {
     dims: showDimensions,
-    plate: card,
+    plate: card && !(phone && covered),
     // The phone's strip is taller than the desktop's and floats 66 px up, clear of the Plan/3D
     // switch — so it needs a bigger reserve, not none at all.
-    stripPx: isPhoneViewport() ? PLATE_STRIP_PHONE_PX : undefined,
-    barPx: isPhoneViewport() ? PLAN_BAR_PHONE_PX : undefined,
+    stripPx: phone ? PLATE_STRIP_PHONE_PX : undefined,
+    // The timeline stands above the bar, so clearing the one clears the other.
+    barPx: phone && !covered ? PLAN_BAR_PHONE_PX : undefined,
   });
-  const { zoom, focus, bounds } = frame;
+  const { zoom, bounds } = frame;
+  // The frame is centred in the clear part of the view; the camera looks at the middle of the whole view, this many
+  // pixels further down. Down the screen is +z, and −x on a phone on its side.
+  const downPx = (under - cover.top) / 2;
+  const focus: [number, number, number] = side
+    ? [frame.focus[0] - downPx / zoom, 0, frame.focus[2]]
+    : [frame.focus[0], 0, frame.focus[2] + downPx / zoom];
 
   // The plate reads this to place itself in whichever slack the fit actually left.
   useEffect(() => setPlanPlate(frame.plate), [frame.plate, setPlanPlate]);
 
-  useEffect(() => {
-    if (!cam.current) return;
-    cam.current.zoom = zoom;
-    cam.current.updateProjectionMatrix();
-  }, [zoom, side]);
+  // Only where a new camera starts: after that the effect below moves it, so that a view someone zoomed or dragged
+  // themselves survives the timeline coming or going.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const first = useMemo(() => ({ zoom, focus }), [side]);
+  const placed = useRef<{ layout: string; zoom: number; x: number; z: number } | null>(null);
+  /** On its way to a new frame, so not where someone put it. */
+  const gliding = useRef(false);
 
   // Re-frame when the fit changes (a resize, or a layer being toggled): OrbitControls owns the target
   // once the user has dragged, so without this the view keeps the old, now-wrong centre.
   useEffect(() => {
     const c = controls.current as unknown as
-      | { target: THREE.Vector3; object: THREE.OrthographicCamera; update: () => void }
+      | (THREE.EventDispatcher<{ start: object }> & { target: THREE.Vector3; object: THREE.OrthographicCamera; update: () => void })
       | null;
     if (!c) return;
-    c.target.set(focus[0], 0, focus[2]);
-    c.object.position.set(focus[0], 30, focus[2]);
-    c.object.zoom = zoom;
-    c.object.updateProjectionMatrix();
-    c.update();
+    const layout = [size.width, size.height, side, showDimensions, card].join();
+    const was = placed.current;
+    const moved = was && !gliding.current && was.layout === layout && (Math.abs(c.object.zoom - was.zoom) > 1e-3 ||
+      Math.hypot(c.target.x - was.x, c.target.z - was.z) > 1e-3);
+    invalidate();
+    if (moved) {
+      clampPan();
+      return;
+    }
+    placed.current = { layout, zoom, x: focus[0], z: focus[2] };
+    const put = (toZoom: number, x: number, z: number) => {
+      c.target.set(x, 0, z);
+      c.object.position.set(x, 30, z);
+      c.object.zoom = toZoom;
+      c.object.updateProjectionMatrix();
+      c.update();
+      invalidate();
+    };
+    // Only the timeline came or went: glide out of its way, unless a finger takes over.
+    if (was && was.layout === layout && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const from = { zoom: c.object.zoom, x: c.target.x, z: c.target.z };
+      const began = performance.now();
+      let raf = 0;
+      const step = () => {
+        const t = Math.min(1, (performance.now() - began) / COVER_MS);
+        const k = 1 - (1 - t) ** 3;
+        gliding.current = t < 1;
+        put(from.zoom + (zoom - from.zoom) * k, from.x + (focus[0] - from.x) * k, from.z + (focus[2] - from.z) * k);
+        if (t < 1) raf = requestAnimationFrame(step);
+      };
+      const stop = () => {
+        cancelAnimationFrame(raf);
+        gliding.current = false;
+      };
+      gliding.current = true;
+      raf = requestAnimationFrame(step);
+      c.addEventListener('start', stop);
+      return () => {
+        cancelAnimationFrame(raf);
+        c.removeEventListener('start', stop);
+      };
+    }
+    gliding.current = false;
+    put(zoom, focus[0], focus[2]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus[0], focus[2], zoom, side]);
 
   /**
@@ -242,7 +335,7 @@ function PlanRig({ isTransforming }: { isTransforming: boolean }) {
    */
   const clampPan = () => {
     const c = controls.current as unknown as { target: THREE.Vector3; object: THREE.OrthographicCamera } | null;
-    if (!c) return;
+    if (!c || gliding.current) return;
     const z = c.object.zoom || zoom;
     // Screen right is +x and screen up is −z (see PLAN_UP), so width bounds x and height bounds z; on a phone on
     // its side it is the other way round (PLAN_UP_SIDE).
@@ -250,10 +343,13 @@ function PlanRig({ isTransforming }: { isTransforming: boolean }) {
       const half = visible / 2 - PAN_SLACK;
       return lo + half > hi - half ? ([framed, framed] as const) : ([lo + half, hi - half] as const);
     };
-    const [xLo, xHi] = span(bounds.xLo, bounds.xHi, (side ? size.height : size.width) / z, focus[0]);
-    const [zLo, zHi] = span(bounds.zLo, bounds.zHi, (side ? size.width : size.height) / z, focus[2]);
-    const x = THREE.MathUtils.clamp(c.target.x, xLo, xHi);
-    const zt = THREE.MathUtils.clamp(c.target.z, zLo, zHi);
+    const [xLo, xHi] = span(bounds.xLo, bounds.xHi, (side ? clearH : size.width) / z, frame.focus[0]);
+    const [zLo, zHi] = span(bounds.zLo, bounds.zHi, (side ? size.width : clearH) / z, frame.focus[2]);
+    // What roams over the drawing is the clear part of the view, so either end can be pulled out from under the timeline.
+    const downX = side ? -downPx / z : 0;
+    const downZ = side ? 0 : downPx / z;
+    const x = THREE.MathUtils.clamp(c.target.x, xLo + downX, xHi + downX);
+    const zt = THREE.MathUtils.clamp(c.target.z, zLo + downZ, zHi + downZ);
     if (x === c.target.x && zt === c.target.z) return;
     c.object.position.x += x - c.target.x;
     c.object.position.z += zt - c.target.z;
@@ -267,8 +363,8 @@ function PlanRig({ isTransforming }: { isTransforming: boolean }) {
         key={side ? 'plan-cam-side' : 'plan-cam'}
         ref={cam}
         makeDefault
-        position={[focus[0], 30, focus[2]]}
-        zoom={zoom}
+        position={[first.focus[0], 30, first.focus[2]]}
+        zoom={first.zoom}
         up={side ? PLAN_UP_SIDE : PLAN_UP}
         near={0.1}
         far={100}
@@ -277,7 +373,7 @@ function PlanRig({ isTransforming }: { isTransforming: boolean }) {
         key={side ? 'plan-side' : 'plan'}
         ref={controls}
         makeDefault
-        target={focus}
+        target={first.focus}
         enableRotate={false}
         enabled={!isTransforming}
         // Zooming out past the fit only ever adds dead space — and because the pan clamp pins the view
@@ -381,44 +477,62 @@ function frameFlat(aspect: number, dir: THREE.Vector3, fov: number): { target: T
 }
 
 /**
+ * A 3D camera that starts with the whole flat in the clear part of the view (all of it, or what the timeline leaves).
+ *
+ * The lens is set up for the clear part and the picture carried on past it (setViewOffset), so the flat is centred
+ * where it can be seen and still runs on under the timeline. It is framed again when `fitKey` changes, or when the
+ * timeline comes or goes while nobody has turned the view yet; after that OrbitControls owns the camera.
+ */
+function useFlatCamera(fov: number, dir: THREE.Vector3, fitKey: number | boolean) {
+  const size = useThree((s) => s.size);
+  const invalidate = useThree((s) => s.invalidate);
+  const { top, bottom } = useViewCover();
+  const cam = useRef<THREE.PerspectiveCamera>(null);
+  const controls = useRef<React.ComponentRef<typeof OrbitControls> | null>(null);
+  const w = Math.max(1, size.width);
+  const h = Math.max(1, size.height);
+  const clearH = Math.max(1, h - top - bottom);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const first = useMemo(() => frameFlat(w / clearH, dir, fov), []);
+  const placed = useRef({ fitKey, top, bottom, pos: first.pos });
+  useLayoutEffect(() => {
+    const c = cam.current;
+    if (!c) return;
+    c.aspect = w / clearH;
+    c.setViewOffset(w, clearH, 0, -top, w, h);
+    invalidate();
+    const was = placed.current;
+    const untouched = c.position.distanceTo(was.pos) < 1e-3;
+    if (was.fitKey === fitKey && !(untouched && (was.top !== top || was.bottom !== bottom))) return;
+    const { target, pos } = frameFlat(w / clearH, dir, fov);
+    placed.current = { fitKey, top, bottom, pos };
+    c.position.copy(pos);
+    const o = controls.current as unknown as { target: THREE.Vector3; update: () => void } | null;
+    o?.target.copy(target);
+    o?.update();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [w, h, top, bottom, fitKey]);
+  return { cam, controls, first };
+}
+
+/**
  * 3D orbit rig for phones. The desktop 3D view is a single fixed pose framed for a landscape window;
  * on a phone both the direction and the distance have to follow the viewport, or the flat ends up
  * clipped down its long axis in portrait and tiny in landscape.
  */
 function PhoneOrbitRig({ isTransforming }: { isTransforming: boolean }) {
-  const size = useThree((s) => s.size);
-  const aspect = size.height ? size.width / size.height : 0.5;
-  const cam = useRef<THREE.PerspectiveCamera>(null);
-
-  const FOV = PHONE_FOV;
-  // Re-frame on mount and on a real orientation/size change only — after that OrbitControls owns
-  // the camera, so re-applying the pose every render would fight the user's own dragging.
-  const fitKey = Math.round(aspect * 20);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const { target, pos } = useMemo(() => frameFlat(aspect, phoneDir(aspect), FOV), [fitKey]);
-  useEffect(() => {
-    const c = cam.current;
-    if (!c) return;
-    c.position.set(pos.x, pos.y, pos.z);
-    c.fov = FOV;
-    c.updateProjectionMatrix();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fitKey]);
+  const aspect = useThree((s) => (s.size.height ? s.size.width / s.size.height : 0.5));
+  // Re-framed on a real orientation/size change only.
+  const { cam, controls, first } = useFlatCamera(PHONE_FOV, phoneDir(aspect), Math.round(aspect * 20));
 
   return (
     <>
-      <PerspectiveCamera
-        ref={cam}
-        makeDefault
-        position={[pos.x, pos.y, pos.z]}
-        fov={FOV}
-        near={0.1}
-        far={400}
-      />
+      <PerspectiveCamera ref={cam} manual makeDefault position={first.pos} fov={PHONE_FOV} near={0.1} far={400} />
       <OrbitControls
         key="orbit-phone"
+        ref={controls}
         makeDefault
-        target={[target.x, target.y, target.z]}
+        target={first.target}
         enabled={!isTransforming}
         enablePan
         screenSpacePanning
@@ -428,13 +542,14 @@ function PhoneOrbitRig({ isTransforming }: { isTransforming: boolean }) {
         zoomSpeed={0.7}
         maxPolarAngle={Math.PI / 2.4}
         minDistance={1.5}
-        maxDistance={pos.distanceTo(target) * 2.2}
+        maxDistance={first.pos.distanceTo(first.target) * 2.2}
       />
     </>
   );
 }
 
 const ROOM_FOV = 48;
+const ROOM_DIR = new THREE.Vector3(6, 8.5, 6.5).normalize();
 
 /**
  * The 3D view on a desktop or tablet. The camera sits high on a steep-ish downward angle over the plan's near
@@ -443,21 +558,18 @@ const ROOM_FOV = 48;
  * anything but a wide window.
  */
 function OrbitRig({ isTransforming }: { isTransforming: boolean }) {
-  const aspect = useThree((s) => (s.size.height ? s.size.width / s.size.height : 1.2));
   // Framed on opening and when a tablet is turned, never on a mere resize: opening the catalog panel must not
   // undo the turn someone gave the view.
-  const upright = aspect < 1;
-  const { target, pos } = useMemo(() => {
-    return frameFlat(aspect, new THREE.Vector3(6, 8.5, 6.5).normalize(), ROOM_FOV);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [upright]);
+  const upright = useThree((s) => s.size.height > 0 && s.size.width < s.size.height);
+  const { cam, controls, first } = useFlatCamera(ROOM_FOV, ROOM_DIR, upright);
   return (
     <>
-      <PerspectiveCamera makeDefault position={[pos.x, pos.y, pos.z]} fov={ROOM_FOV} near={0.1} far={220} />
+      <PerspectiveCamera ref={cam} manual makeDefault position={first.pos} fov={ROOM_FOV} near={0.1} far={220} />
       <OrbitControls
         key="orbit"
+        ref={controls}
         makeDefault
-        target={[target.x, target.y, target.z]}
+        target={first.target}
         enabled={!isTransforming}
         enablePan
         screenSpacePanning

@@ -2236,6 +2236,12 @@ input[type='range']::-moz-range-thumb {
   padding: 6px 14px;
   font-size: 11px;
 }
+/* The card keeps its corner, under the timeline when that is open. */
+@media (min-width: 761px) {
+  .viewport .dim-heights:not(.plate-strip) {
+    top: calc(12px + var(--over, 0px));
+  }
+}
 .dim-heights.plate-strip .dim-heights-row {
   gap: 5px;
 }
@@ -2312,7 +2318,7 @@ input[type='range']::-moz-range-thumb {
     right: 6px;
     /* Above the Plan / 3D switch, not under it: the strip now wraps to two lines when the areas are
        on, and at bottom: 4px the second line went behind the switch and the version chip. */
-    bottom: calc(var(--dock-y, 14px) + 52px + env(safe-area-inset-bottom));
+    bottom: calc(var(--dock-y, 14px) + 52px + var(--over, 0px) + env(safe-area-inset-bottom));
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
@@ -2535,14 +2541,14 @@ input[type='range']::-moz-range-thumb {
 .m-undo {
   position: absolute;
   left: calc(var(--undo-x) + env(safe-area-inset-left));
-  bottom: calc(var(--dock-y) + 52px + env(safe-area-inset-bottom));
+  bottom: calc(var(--dock-y) + 52px + var(--over, 0px) + env(safe-area-inset-bottom));
   z-index: 55;
 }
 
 /* The tapped-piece chip, with its name and size, gets a row of its own above Undo's: wide enough for both, and
    never under Undo, the tape's chip or the heights strip, which share the row below it. */
 .mobile-app .m-selected {
-  bottom: calc(var(--dock-y) + 104px + env(safe-area-inset-bottom));
+  bottom: calc(var(--dock-y) + 104px + var(--over, 0px) + env(safe-area-inset-bottom));
   max-width: calc(100% - 28px);
 }
 
@@ -2573,6 +2579,10 @@ input[type='range']::-moz-range-thumb {
 .m-hint,
 .sensor-timeline {
   --rise: -6px;
+}
+/* On a phone it sits at the bottom, so it comes from there. */
+:where(.mobile-app) .sensor-timeline {
+  --rise: 6px;
 }
 @media (prefers-reduced-motion: reduce) {
   .m-notice,
@@ -3126,8 +3136,9 @@ input[type='range']::-moz-range-thumb {
 
 /* ---------- sensor timeline (looking back at what the sensors saw) ---------- */
 
-/* Across the top of the view while the people or the sensor sight are on: the strip is the recorded days, the
-   handle the moment shown. Raised like the rest of the floating controls. */
+/* Across the top of the view (a phone: above the bottom row, under the thumb) while the people or the sensor sight are
+   on: the strip is the recorded days, the handle the moment shown. The flat is framed clear of it (useMakesRoom in
+   ui/SensorTimeline.tsx), and it sets --over, its height and gap, for whatever shares its edge to step aside by. Raised like the rest of the floating controls. */
 .sensor-timeline {
   --st-quiet: rgba(var(--lift), 0.16);
   position: absolute;
@@ -3331,9 +3342,11 @@ input[type='range']::-moz-range-thumb {
   }
 }
 
-/* Phone: edge to edge under the header, the spans and live button tighter. */
+/* Phone: edge to edge above the bottom row, so a thumb drags through time without hiding the flat; the spans and live
+   button tighter. */
 .mobile-app .sensor-timeline {
-  top: 8px;
+  top: auto;
+  bottom: calc(var(--dock-y) + 52px + env(safe-area-inset-bottom));
   width: calc(100% - 16px);
   padding: 10px 11px 6px;
 }
@@ -3407,7 +3420,7 @@ input[type='range']::-moz-range-thumb {
 .m-measure-chip {
   position: absolute;
   left: 50%;
-  bottom: calc(var(--dock-y) + 52px + env(safe-area-inset-bottom));
+  bottom: calc(var(--dock-y) + 52px + var(--over, 0px) + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   z-index: 55;
   display: flex;
@@ -3637,18 +3650,37 @@ input[type='range']::-moz-range-thumb {
   .m-undo {
     left: auto;
     right: calc(var(--edge-r) + 64px);
-    bottom: var(--edge-b);
+    bottom: calc(var(--edge-b) + var(--over, 0px));
   }
   .mobile-app .m-selected,
   .m-measure-chip {
     left: calc((100% + var(--edge-l) - var(--edge-r) - 60px) / 2);
-    bottom: var(--edge-b);
+    bottom: calc(var(--edge-b) + var(--over, 0px));
     max-width: 420px;
   }
+  /* One line along the foot, between the version badge's corner and the column of buttons. */
   .mobile-app .sensor-timeline {
-    left: var(--edge-l);
-    width: min(560px, calc(100% - var(--edge-l) - var(--edge-r) - 72px));
+    left: max(var(--edge-l), var(--dock-x));
+    right: calc(var(--edge-r) + 60px);
+    bottom: var(--edge-b);
+    width: auto;
     transform: none;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 13px 4px 11px;
+  }
+  .mobile-app .st-strip-wrap {
+    flex: 1 1 0;
+    min-width: 0;
+    margin-top: 0;
+  }
+  .st-long,
+  .st-ago {
+    display: none;
+  }
+  .st-short {
+    display: inline;
   }
   /* The heights and areas: a card at the left, where the plan keeps room for it (lib/planFit.ts). */
   .mobile-app .dim-heights {
@@ -3657,7 +3689,7 @@ input[type='range']::-moz-range-thumb {
     bottom: auto;
     left: var(--edge-l);
     width: 180px;
-    max-height: calc(100% - 16px);
+    max-height: calc(100% - 16px - var(--over, 0px));
     overflow: hidden;
     padding: 7px 9px;
     gap: 1px;
@@ -3665,10 +3697,6 @@ input[type='range']::-moz-range-thumb {
   .mobile-app .dim-legend,
   .mobile-app .dim-areas-total {
     display: none;
-  }
-  .m-viewport:has(.dim-heights) .sensor-timeline {
-    left: calc(var(--edge-l) + 190px);
-    width: min(560px, calc(100% - var(--edge-l) - var(--edge-r) - 262px));
   }
   .p-sheet {
     left: auto;

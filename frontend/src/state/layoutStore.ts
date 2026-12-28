@@ -4,7 +4,7 @@ import { catalogEntry, DEFAULT_ROOM_BY_SHAPE } from './furnitureCatalog';
 import { ROOM_BOUNDS, WIDTH, DEPTH } from '../lib/dimensions';
 import { placeWithClearance } from '../lib/clearance';
 import { isPhoneViewport } from '../lib/device';
-import type { PlatePlacement } from '../lib/planFit';
+import { NO_COVER, type PlatePlacement, type ViewCover } from '../lib/planFit';
 
 let idCounter = 0;
 const nextId = () => `item-${Date.now()}-${idCounter++}`;
@@ -72,6 +72,8 @@ interface LayoutState {
   // plan camera rig (it is the only thing that knows the live canvas and the fitted zoom) and read
   // by the plate itself. Transient view state, never part of a saved design.
   planPlate: PlatePlacement;
+  /** Pixels at the top and bottom of the view taken by the sensor timeline: the cameras frame the flat between them. */
+  viewCover: ViewCover;
   // Undo/redo history of the items array (snapshots; item objects are never mutated in place).
   past: PlacedItem[][];
   future: PlacedItem[][];
@@ -110,6 +112,7 @@ interface LayoutState {
   setShowWallDims: (v: boolean) => void;
   setShowAreas: (v: boolean) => void;
   setPlanPlate: (p: PlatePlacement) => void;
+  setViewCover: (c: ViewCover) => void;
   pushHistory: () => void;
   undo: () => void;
   redo: () => void;
@@ -156,6 +159,7 @@ export const useLayoutStore = create<LayoutState>((set, get) => {
   // Off by default: a colour wash over every floor is a reading aid, not the way the flat looks.
   showAreas: false,
   planPlate: 'side',
+  viewCover: NO_COVER,
   sun: { cloudiness: 0.1 },
   hydrated: false,
   isTransforming: false,
@@ -375,6 +379,7 @@ export const useLayoutStore = create<LayoutState>((set, get) => {
   setShowWallDims: (v) => set({ showWallDims: v }),
   setShowAreas: (v) => set({ showAreas: v }),
   setPlanPlate: (p) => set((s) => (s.planPlate === p ? s : { planPlate: p })),
+  setViewCover: (c) => set((s) => (s.viewCover.top === c.top && s.viewCover.bottom === c.bottom ? s : { viewCover: c })),
 
   undo: () => {
     const { past, items, selectedId } = get();
