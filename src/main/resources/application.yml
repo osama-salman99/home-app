@@ -50,6 +50,9 @@ osmosis:
     service: home
     public-paths: /**
     csrf-ignore-patterns: /api/**
+    page-policy:
+      # The 3D view unpacks its models with WebAssembly, in a worker it makes itself, and reads the lights service.
+      extra: "script-src 'wasm-unsafe-eval'; worker-src blob:; connect-src blob: ${app.home-control-url}"
 
 app:
   # The lights service the planner shows live (its sensor, the people it sees, the ceiling lights), e.g.
