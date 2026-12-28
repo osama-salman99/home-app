@@ -2236,6 +2236,15 @@ input[type='range']::-moz-range-thumb {
   padding: 6px 14px;
   font-size: 11px;
 }
+/* On a tablet or a narrow window the strip starts right of the lock, and the chip of the piece in hand stands on it. */
+@media (min-width: 761px) {
+  .viewport .dim-heights.plate-strip {
+    left: 80px;
+  }
+  .viewport:has(.plate-strip) > .m-selected:not(.mobile-app *) {
+    bottom: calc(100px + env(safe-area-inset-bottom));
+  }
+}
 /* The card keeps its corner, under the timeline when that is open. */
 @media (min-width: 761px) {
   .viewport .dim-heights:not(.plate-strip) {
@@ -2249,8 +2258,13 @@ input[type='range']::-moz-range-thumb {
    nowhere else to live on a plan. The areas keep their swatch chips; their total, having no colour,
    would read as an orphan among them. */
 .dim-heights.plate-strip .dim-legend,
-.dim-heights.plate-strip .dim-areas-total {
+.dim-heights.plate-strip .dim-heights-head,
+.dim-heights.plate-strip .dim-areas-total,
+.dim-heights.plate-strip .dim-areas-name {
   display: none;
+}
+.dim-heights.plate-strip .dim-areas-short {
+  display: inline;
 }
 .dim-heights.plate-strip .dim-areas {
   flex-direction: row;
