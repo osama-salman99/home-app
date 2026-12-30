@@ -69,4 +69,9 @@ class PageLayersTest {
             assertTrue(Pattern.compile("@property " + number + " \\{ syntax: '[^']+'; inherits: false; initial-value: [^;]+; \\}").matcher(css).find(), number);
         }
     }
+
+    @Test
+    void theBrowserDoesNotFlashOverWhatIsTapped() {
+        assertTrue(Pattern.compile("html \\{\\s*-webkit-tap-highlight-color: transparent;").matcher(css).find());
+    }
 }

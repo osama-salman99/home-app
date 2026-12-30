@@ -151,6 +151,10 @@ body,
   margin: 0;
 }
 
+html {
+  -webkit-tap-highlight-color: transparent;   /* the browser's own flash over whatever is tapped; each button shows its press itself */
+}
+
 body {
   background: var(--bg);
   color: var(--text);
