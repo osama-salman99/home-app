@@ -126,6 +126,20 @@
   }
 }
 
+/* Nothing flashes as it moves. For as long as a part moves by transform, opacity or scale, the browser cuts the page into new
+   drawings, that part and whatever lies over it, and on a tablet a new drawing can be missing for a frame or two. So the large
+   parts (the drawing, the phone's sheet, what dims the view behind it, the picture before the first frame) have a drawing of their
+   own for as long as they are there (will-change), and everything small moves by one of these numbers, which only paint.
+   PageLayersTest keeps the page to this. */
+@property --show { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --shrink { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@property --slide-y { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@supports not (-webkit-touch-callout: none) {
+  .m-viewport canvas { will-change: transform, opacity; }
+  .m-dock { will-change: transform; }   /* else its buttons pass from one drawing to another as sheets and lines come and go */
+}
+
 * {
   box-sizing: border-box;
 }
@@ -490,12 +504,13 @@ button {
 }
 
 .display-chevron {
-  transition: transform var(--t-state) var(--ease);
+  rotate: var(--turn);
+  transition: --turn var(--t-state) var(--ease);
   opacity: 0.7;
 }
 
 .display-trigger.open .display-chevron {
-  transform: rotate(180deg);
+  --turn: 180deg;
 }
 
 .display-panel {
@@ -645,17 +660,19 @@ button {
   border-radius: var(--r-m);
   box-shadow: var(--float);
   color: var(--text);
-  opacity: 0;
-  transform: translateY(-3px);
+  opacity: var(--show);
+  --show: 0;
+  translate: 0 var(--slide-y);
+  --slide-y: -3px;
   pointer-events: none;
-  transition: opacity var(--t-state) ease, transform var(--t-state) var(--ease);
+  transition: --show var(--t-state) ease, --slide-y var(--t-state) var(--ease);
   font-weight: 400;
 }
 
 @media (hover: hover) and (pointer: fine) {
     .clearance:hover .clearance-tip {
-      opacity: 1;
-      transform: translateY(0);
+      --show: 1;
+      --slide-y: 0px;
     }
 }
 
@@ -803,20 +820,23 @@ button {
   background: var(--card);
   color: var(--text-muted);
   text-align: center;
-  transition: background var(--t-state) ease, color var(--t-state) ease, transform var(--t-press) ease;
+  transition: background var(--t-state) ease, color var(--t-state) ease, --shrink var(--t-press) ease, --slide-y var(--t-press) ease;
   box-shadow: var(--rest);
+  scale: var(--shrink);
+  translate: 0 var(--slide-y);
 }
 
 @media (hover: hover) and (pointer: fine) {
     .library-item:hover {
       color: var(--text);
-      transform: translateY(-1px);
+      --slide-y: -1px;
       background: color-mix(in srgb, var(--text) 6%, var(--card));
     }
 }
 .library-item:active {
   color: var(--text);
-  transform: scale(0.97);
+  --slide-y: 0px;
+  --shrink: 0.97;
   transition-duration: var(--t-press);
   background: color-mix(in srgb, var(--text) 6%, var(--card));
 }
@@ -888,7 +908,8 @@ input[type='number'] {
   font-family: var(--font-display);
   font-weight: 600;
   color: var(--text);
-  transition: background var(--t-state) ease, color var(--t-state) ease, transform var(--t-press) ease;
+  transition: background var(--t-state) ease, color var(--t-state) ease, --shrink var(--t-press) ease;
+  scale: var(--shrink);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -904,7 +925,7 @@ input[type='number'] {
   box-shadow: var(--rest);
 }
 .btn:active:not(:disabled) {
-  transform: scale(0.97);
+  --shrink: 0.97;
   transition-duration: var(--t-press);
   background: var(--tint-2);
 }
@@ -1478,17 +1499,20 @@ input[type='range']::-moz-range-thumb {
   background: var(--card);
   overflow: hidden;
   text-align: left;
-  transition: background var(--t-state) ease, transform var(--t-press) ease;
+  transition: background var(--t-state) ease, --shrink var(--t-press) ease, --slide-y var(--t-press) ease;
   box-shadow: var(--rest);
+  scale: var(--shrink);
+  translate: 0 var(--slide-y);
 }
 @media (hover: hover) and (pointer: fine) {
     .product-card:hover {
-      transform: translateY(-1px);
+      --slide-y: -1px;
       background: color-mix(in srgb, var(--text) 6%, var(--card));
     }
 }
 .product-card:active {
-  transform: scale(0.97);
+  --slide-y: 0px;
+  --shrink: 0.97;
   transition-duration: var(--t-press);
   background: color-mix(in srgb, var(--text) 6%, var(--card));
 }
@@ -1770,10 +1794,11 @@ input[type='range']::-moz-range-thumb {
   width: 12px;
   height: 8px;
   color: var(--accent-strong);
-  transition: opacity var(--t-state) ease;
+  opacity: var(--show);
+  transition: --show var(--t-state) ease;
 }
 .m-title:disabled .m-title-chev {
-  opacity: 0;
+  --show: 0;
 }
 .m-title-sub {
   display: flex;
@@ -1901,6 +1926,7 @@ input[type='range']::-moz-range-thumb {
   user-select: none;
   -webkit-user-select: none;
   opacity: 1;
+  will-change: opacity;
   transition: opacity var(--t-panel) var(--ease);
 }
 .first-frame.leaving {
@@ -2166,11 +2192,12 @@ input[type='range']::-moz-range-thumb {
   width: 7px;
   height: 7px;
   border-radius: 2px;
-  opacity: 0.4;
-  transition: opacity var(--t-state) ease;
+  opacity: var(--show);
+  --show: 0.4;
+  transition: --show var(--t-state) ease;
 }
 .dim-areas.on .dim-areas-row i {
-  opacity: 1;
+  --show: 1;
 }
 .dim-areas-row b {
   margin-left: auto;
@@ -2493,7 +2520,8 @@ input[type='range']::-moz-range-thumb {
   box-shadow: var(--float);
   color: var(--text);
   cursor: pointer;
-  transition: color var(--t-state) ease, background var(--t-state) ease, transform var(--t-press) ease;
+  transition: color var(--t-state) ease, background var(--t-state) ease, --shrink var(--t-press) ease;
+  scale: var(--shrink);
 }
 .mobile-app .select-lock {
   position: static;
@@ -2531,14 +2559,14 @@ input[type='range']::-moz-range-thumb {
 }
 .m-round:active,
 .m-undo:active {
-  transform: scale(0.94);
+  --shrink: 0.94;
   color: var(--accent-strong);
   transition-duration: var(--t-press);
   background: color-mix(in srgb, var(--text) 14%, var(--hud));
 }
 /* The phone's lock has its own look above, which outranked the shared pressed look: give it one here too. */
 .mobile-app .select-lock:active {
-  transform: scale(0.94);
+  --shrink: 0.94;
   color: var(--accent-strong);
   transition-duration: var(--t-press);
   background: color-mix(in srgb, var(--text) 14%, var(--hud));
@@ -2577,6 +2605,8 @@ input[type='range']::-moz-range-thumb {
 .sensor-timeline,
 .dim-heights,
 .walkpad {
+  opacity: var(--show);
+  translate: 0 var(--slide-y);
   animation: over-in var(--t-state) var(--ease) backwards;
 }
 .leaving:not(.first-frame) {
@@ -2584,10 +2614,10 @@ input[type='range']::-moz-range-thumb {
   pointer-events: none;
 }
 @keyframes over-in {
-  from { opacity: 0; translate: 0 var(--rise, 6px); }
+  from { --show: 0; --slide-y: var(--rise, 6px); }
 }
 @keyframes over-out {
-  to { opacity: 0; translate: 0 var(--rise, 6px); }
+  to { --show: 0; --slide-y: var(--rise, 6px); }
 }
 .m-notice,
 .m-hint,
@@ -2625,6 +2655,7 @@ input[type='range']::-moz-range-thumb {
   inset: 0;
   z-index: 95;
   background: rgba(0, 0, 0, 0.18);
+  will-change: opacity;
   animation: catch-in var(--t-panel) var(--ease) both;
 }
 .p-sheet-catch.closing {
@@ -2648,6 +2679,7 @@ input[type='range']::-moz-range-thumb {
   background: var(--raised);
   box-shadow: var(--lit), 0 -2px 8px var(--shadow), 0 -12px 40px var(--shadow);
   transform: translateY(var(--drag));
+  will-change: transform;
   transition: transform var(--t-state) var(--ease);
   animation: sheet-in var(--t-panel) var(--ease) both;
   touch-action: none;
@@ -2750,7 +2782,8 @@ input[type='range']::-moz-range-thumb {
   color: var(--text);
   font-size: var(--f-s);
   font-weight: 400;
-  transition: background var(--t-state) ease, color var(--t-state) ease, transform var(--t-press) ease;
+  transition: background var(--t-state) ease, color var(--t-state) ease, --shrink var(--t-press) ease;
+  scale: var(--shrink);
 }
 .seg-opt span {
   color: var(--text);
@@ -2761,7 +2794,7 @@ input[type='range']::-moz-range-thumb {
   height: 20px;
 }
 .seg-opt:active {
-  transform: scale(0.97);
+  --shrink: 0.97;
 }
 .seg-opt.on {
   background: var(--accent);
@@ -2817,10 +2850,11 @@ input[type='range']::-moz-range-thumb {
   border-radius: var(--r-m);
   background: var(--fill);
   color: var(--text-muted);
-  transition: background var(--t-state) ease, color var(--t-state) ease, transform var(--t-press) ease;
+  transition: background var(--t-state) ease, color var(--t-state) ease, --shrink var(--t-press) ease;
+  scale: var(--shrink);
 }
 .l-tile:active {
-  transform: scale(0.97);
+  --shrink: 0.97;
 }
 .l-tile.on {
   background: color-mix(in srgb, var(--accent) 32%, var(--raised));
@@ -3078,16 +3112,17 @@ input[type='range']::-moz-range-thumb {
 .designs-row-actions {
   display: flex;
   gap: 1px;
-  opacity: 0;
-  transition: opacity var(--t-state) ease;
+  opacity: var(--show);
+  --show: 0;
+  transition: --show var(--t-state) ease;
 }
 
 .designs-row:focus-within .designs-row-actions {
-  opacity: 1;
+  --show: 1;
 }
 @media (hover: hover) and (pointer: fine) {
     .designs-row:hover .designs-row-actions {
-      opacity: 1;
+      --show: 1;
     }
     .designs-row-actions button:hover {
       color: var(--accent-strong);
@@ -3184,7 +3219,8 @@ input[type='range']::-moz-range-thumb {
   border-radius: var(--r-cap);
   background: var(--tint);
   color: var(--text);
-  transition: background var(--t-state) ease, opacity var(--t-state) ease;
+  transition: background var(--t-state) ease, --show var(--t-state) ease;
+  opacity: var(--show);
 }
 .st-play svg {
   width: 12px;
@@ -3192,7 +3228,7 @@ input[type='range']::-moz-range-thumb {
   fill: currentColor;
 }
 .st-play:disabled {
-  opacity: 0.35;
+  --show: 0.35;
 }
 .st-speed {
   flex: 0 0 auto;
@@ -3207,10 +3243,11 @@ input[type='range']::-moz-range-thumb {
   font-size: var(--f-s);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  transition: background var(--t-state) ease, opacity var(--t-state) ease;
+  transition: background var(--t-state) ease, --show var(--t-state) ease;
+  opacity: var(--show);
 }
 .st-speed:disabled {
-  opacity: 0.35;
+  --show: 0.35;
 }
 .st-when {
   flex: 1 1 auto;
@@ -3264,10 +3301,11 @@ input[type='range']::-moz-range-thumb {
   font-family: inherit;
   font-size: var(--f-s);
   font-weight: 600;
-  transition: background var(--t-state) ease, transform var(--t-press) ease;
+  transition: background var(--t-state) ease, --shrink var(--t-press) ease;
+  scale: var(--shrink);
 }
 .st-live:active:not(:disabled) {
-  transform: scale(0.96);
+  --shrink: 0.96;
 }
 /* While live it is a status, not a button: no fill, a green dot that breathes. */
 .st-live:disabled {
@@ -3403,13 +3441,15 @@ input[type='range']::-moz-range-thumb {
 
 /* The Display menu grows out of the button that opened it instead of appearing in one frame: a short fade and
    scale from that corner, and back into it on closing. Reduced motion keeps the fade alone. */
-.display-panel { transform-origin: top left; animation: pop-open var(--t-state) var(--ease) backwards; }
+.display-panel { transform-origin: top left; opacity: var(--show); scale: var(--shrink); translate: 0 var(--slide-y); animation: pop-open var(--t-state) var(--ease) backwards; }
 .display-panel.leaving { animation: pop-close var(--t-out) var(--ease-away) forwards; }
-@keyframes pop-open { from { opacity: 0; transform: scale(.96) translateY(-4px); } }
-@keyframes pop-close { to { opacity: 0; transform: scale(.96) translateY(-4px); } }
+@keyframes pop-open { from { --show: 0; --shrink: .96; --slide-y: -4px; } }
+@keyframes pop-fade-in { from { --show: 0; } }
+@keyframes pop-fade-out { to { --show: 0; } }
+@keyframes pop-close { to { --show: 0; --shrink: .96; --slide-y: -4px; } }
 @media (prefers-reduced-motion: reduce) {
-  .display-panel { animation-name: sheet-fade-in; }
-  .display-panel.leaving { animation-name: sheet-fade-out; }
+  .display-panel { animation-name: pop-fade-in; }
+  .display-panel.leaving { animation-name: pop-fade-out; }
 }
 
 /* ---------- measuring (the tape) ---------- */
@@ -3576,7 +3616,7 @@ input[type='range']::-moz-range-thumb {
   }
   .app .designs-row.current .designs-row-actions {
     display: flex;
-    opacity: 1;
+    --show: 1;
   }
   .app .designs-signedout a {
     /* A finger's height without pushing the lines of the sentence apart. */

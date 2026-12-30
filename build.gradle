@@ -47,6 +47,8 @@ tasks.named('test') {
     // A privilege lookup that runs out of time means no privileges. Production allows 1.5 s; on a busy
     // busy build server that ran out and failed GuestAccessTest for no real reason.
     systemProperty 'osmosis.auth.lookup-timeout', '10s'
+    // Some tests read the page's own source: a change there must run them again, not reuse the last result.
+    inputs.dir('frontend/src').withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 // The 3D frontend (React + Vite + three.js) lives in frontend/ and is built with npm, by its own

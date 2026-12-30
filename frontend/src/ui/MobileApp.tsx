@@ -32,13 +32,21 @@ export function MobileApp() {
   // the old view's picture slides 24px away and fades out, the new one slides in from its own side. Only the
   // pictures move; the bar, the buttons over the view and the version badge get their own still layers
   // (.vt-view in styles.css), named only while it runs so their glass blurs the drawing the rest of the time.
+  // That is the iPhone's way. Elsewhere a view transition blanks the page for a frame as it starts, so there the view changes at
+  // once and the drawing, which has a layer of its own, slides in from its side, never from invisible.
   // Reduced motion, or a browser without view transitions: the plain cut.
   const switchView = (to: 'plan' | 'orbit', after?: () => void) => {
     const go = () => { setViewMode(to); after?.(); };
     const canvas = document.querySelector<HTMLCanvasElement>('.m-viewport canvas');
-    if (to === viewMode || !canvas || !('startViewTransition' in document) ||
-        matchMedia('(prefers-reduced-motion: reduce)').matches) { go(); return; }
     const dir = to === 'orbit' ? 1 : -1, root = document.documentElement;
+    if (to === viewMode || !canvas || matchMedia('(prefers-reduced-motion: reduce)').matches) { go(); return; }
+    if (!CSS.supports('-webkit-touch-callout', 'none')) {
+      flushSync(go);
+      canvas.animate([{ transform: `translateX(${dir * 16}px)`, opacity: 0.4 }, { transform: 'none', opacity: 1 }],
+        { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      return;
+    }
+    if (!('startViewTransition' in document)) { go(); return; }
     root.style.setProperty('--tx-out', `${-dir * 24}px`);
     root.style.setProperty('--tx-in', `${dir * 24}px`);
     root.classList.add('vt-view');
